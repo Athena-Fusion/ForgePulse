@@ -1,0 +1,48 @@
+name: Release Safari
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/release-*']
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+      - name: Install workbench and browser test dependencies
+        run: |
+          python -m pip install -e ./app/backend 'selenium>=4,<5'
+          npm ci --prefix app/frontend
+      - name: Build both deployment modes
+        run: |
+          python scripts/export_static_api.py
+          npm run build --prefix app/frontend
+          VITE_LIVE_API=true npm run build --prefix app/frontend -- --outDir "$RUNNER_TEMP/live-dist"
+      - name: Verify the workbench in native Safari
+        env:
+          FORGEPULSE_PILOT_LOCAL_WRITE: '1'
+          FORGEPULSE_MODEL_PROVIDER: offline
+        run: |
+          sudo /usr/bin/safaridriver --enable
+          export FORGEPULSE_STATIC_DIR="$RUNNER_TEMP/live-dist"
+          export FORGEPULSE_PILOT_DB="$RUNNER_TEMP/safari.sqlite3"
+          python -m http.server 8765 --bind 127.0.0.1 --directory app/frontend/dist &
+          static_pid=$!
+          python -m uvicorn forgepulse_api.main:app --host 127.0.0.1 --port 8766 &
+          live_pid=$!
+          trap 'kill "$static_pid" "$live_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8766/health
+          python .github/scripts/release_safari.py

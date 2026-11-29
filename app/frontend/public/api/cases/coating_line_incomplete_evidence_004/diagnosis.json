@@ -1,4 +1,7 @@
 {
+  "reference_comparison": null,
+  "material_trace": null,
+  "mapping_profile": null,
   "case_id": "coating_line_incomplete_evidence_004",
   "diagnosis_status": "insufficient_evidence",
   "incident_summary": "Dryer alarm with missing zone temperature evidence. Evidence is insufficient to confirm a root cause. Incident window: 2026-09-05T11:00:00+08:00 to 2026-09-05T11:20:00+08:00.",
@@ -27,7 +30,7 @@
       "detail": "thickness_um exceeded threshold at 104.6.",
       "severity": "major",
       "evidence_ids": [
-        "EV-005"
+        "EV-004"
       ]
     },
     {
@@ -53,6 +56,7 @@
     {
       "id": "EV-001",
       "source": "alarms.csv",
+      "source_ref": null,
       "summary": "DRY-122 major alarm: Dryer zone 2 temperature deviation above control band",
       "timestamp": "2026-09-05T11:05:20+08:00",
       "field": null,
@@ -61,6 +65,7 @@
     {
       "id": "EV-002",
       "source": "alarms.csv",
+      "source_ref": null,
       "summary": "QCS-318 warning alarm: Coating thickness approaching upper specification limit",
       "timestamp": "2026-09-05T11:15:40+08:00",
       "field": null,
@@ -69,6 +74,7 @@
     {
       "id": "EV-003",
       "source": "alarms.csv",
+      "source_ref": null,
       "summary": "DRY-122 major alarm: Dryer zone 2 temperature deviation above control band",
       "timestamp": "2026-09-05T11:19:10+08:00",
       "field": null,
@@ -77,6 +83,7 @@
     {
       "id": "EV-004",
       "source": "sensor_readings.csv",
+      "source_ref": null,
       "summary": "thickness_um above threshold at 104.6",
       "timestamp": "2026-09-05T11:16:00+08:00",
       "field": "thickness_um",
@@ -85,6 +92,7 @@
     {
       "id": "EV-005",
       "source": "sensor_readings.csv",
+      "source_ref": null,
       "summary": "thickness_um sustained upward drift, peak 104.6 (Δ+3.6)",
       "timestamp": "2026-09-05T11:16:00+08:00",
       "field": "thickness_um",
@@ -93,7 +101,17 @@
     {
       "id": "EV-006",
       "source": "sop_partial_dryer.md",
+      "source_ref": null,
       "summary": "SOP section 'DRY-122 Initial Safety Check' is relevant to observed anomalies.",
+      "timestamp": null,
+      "field": null,
+      "value": null
+    },
+    {
+      "id": "EV-007",
+      "source": "交班记录",
+      "source_ref": null,
+      "summary": "A dryer deviation alarm appeared after a recipe change, but the zone 2 temperature historian channel was unavailable during the incident.",
       "timestamp": null,
       "field": null,
       "value": null
@@ -109,6 +127,7 @@
       "evidence_ids": [
         "EV-001",
         "EV-003",
+        "EV-007",
         "EV-006"
       ],
       "rationale": "Matched alarm codes: DRY-122. SOP sections provide relevant check procedures.",
@@ -125,7 +144,8 @@
       "why_ranked": "Ranked from alarm 100%, sensor 0%, SOP 50%, maintenance 0%, and operator note 17% evidence.",
       "missing_evidence": [
         "primary sensor anomaly: dryer_zone_2_temp_c"
-      ]
+      ],
+      "evidence_match_score": 42.0
     }
   ],
   "primary_root_cause": {
@@ -137,6 +157,7 @@
     "evidence_ids": [
       "EV-001",
       "EV-003",
+      "EV-007",
       "EV-006"
     ],
     "rationale": "Matched alarm codes: DRY-122. SOP sections provide relevant check procedures.",
@@ -153,7 +174,8 @@
     "why_ranked": "Ranked from alarm 100%, sensor 0%, SOP 50%, maintenance 0%, and operator note 17% evidence.",
     "missing_evidence": [
       "primary sensor anomaly: dryer_zone_2_temp_c"
-    ]
+    ],
+    "evidence_match_score": 42.0
   },
   "contributing_factors": [],
   "downstream_effects": [
@@ -166,7 +188,8 @@
       "evidence_ids": [
         "EV-002",
         "EV-004",
-        "EV-005"
+        "EV-005",
+        "EV-007"
       ],
       "rationale": "Matched alarm codes: QCS-318. Anomalous sensor fields: thickness_um.",
       "score_breakdown": {
@@ -180,7 +203,8 @@
       "fault_mode_id": "FM-005",
       "diagnostic_role": "quality_effect",
       "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 0%, maintenance 0%, and operator note 5% evidence.",
-      "missing_evidence": []
+      "missing_evidence": [],
+      "evidence_match_score": 49.0
     }
   ],
   "business_risks": [
@@ -194,10 +218,10 @@
   "recommended_actions": [
     {
       "action_id": "ACT-001",
-      "title": "Collect missing diagnostic evidence",
+      "title": "核对事故时段的诊断证据",
       "type": "collect_data",
       "linked_candidate_ids": [],
-      "detail": "Collect and validate the following evidence before confirming a root cause: critical sensor field: dryer_zone_2_temp_c; primary sensor anomaly: dryer_zone_2_temp_c",
+      "detail": "critical sensor field: dryer_zone_2_temp_c；primary sensor anomaly: dryer_zone_2_temp_c",
       "role": "equipment_engineer"
     },
     {
@@ -247,7 +271,7 @@
     "priority": "high",
     "assignee_role": "equipment engineer",
     "tasks": [
-      "Collect and validate the following evidence before confirming a root cause: critical sensor field: dryer_zone_2_temp_c; primary sensor anomaly: dryer_zone_2_temp_c",
+      "critical sensor field: dryer_zone_2_temp_c；primary sensor anomaly: dryer_zone_2_temp_c",
       "Inspect the affected station using the applicable SOP without replacing interlocks or making automatic control changes.",
       "Per SOP section 'DRY-122 Initial Safety Check': Confirm the alarm timestamp and affected recipe.; Verify that the temperature historian channel is available and calibrated.; Do not replace components until temperature evidence is restored.",
       "Isolate affected material roll range. Request quality engineer review before release. Document thickness deviation for batch record."
@@ -258,7 +282,7 @@
   },
   "postmortem_summary": "The available evidence does not support a reliable root-cause conclusion. Collect the listed missing evidence and repeat the bounded diagnosis before approving repair work.",
   "limitations": [
-    "This diagnosis is generated from synthetic demo data.",
+    "Interpret this diagnosis within the supplied case data and incident window.",
     "Real equipment actions require factory safety procedures and engineer confirmation.",
     "Configured value estimates are scenario calculations, not validated production results.",
     "Deterministic analysis only – no LLM reasoning applied."
@@ -315,7 +339,7 @@
     {
       "step": "Report Generation",
       "status": "completed",
-      "detail": "Generated timeline (5 events), work order, evidence graph (12 links), and value estimates.",
+      "detail": "Generated timeline (5 events), work order, evidence graph (15 links), and value estimates.",
       "duration_ms": null
     }
   ],
@@ -349,6 +373,11 @@
     },
     {
       "source_id": "RC-001",
+      "target_id": "EV-007",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-001",
       "target_id": "EV-006",
       "relation": "supported_by"
     },
@@ -365,6 +394,11 @@
     {
       "source_id": "RC-002",
       "target_id": "EV-005",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-002",
+      "target_id": "EV-007",
       "relation": "supported_by"
     },
     {
@@ -396,11 +430,17 @@
       "source_id": "EV-006",
       "target_id": "sop_partial_dryer.md",
       "relation": "from_source"
+    },
+    {
+      "source_id": "EV-007",
+      "target_id": "交班记录",
+      "relation": "from_source"
     }
   ],
   "data_quality": {
     "sensor_rows": 6,
     "alarm_events": 3,
+    "alarm_source_available": true,
     "sop_sections": 2,
     "maintenance_records": 1,
     "missing_fields": [

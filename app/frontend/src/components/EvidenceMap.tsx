@@ -1,78 +1,50 @@
-import { FileSearch, FileText } from "lucide-react";
+import { useState } from "react";
+import { FileSearch } from "lucide-react";
 import type { Diagnosis } from "../types";
+import { Section } from "./Section";
+import { EvidenceTags } from "./EvidenceTags";
 
-export function EvidenceMap({
-  diagnosis,
-  onFocus,
-}: {
+export function EvidenceMap({ diagnosis, onFocus }: {
   diagnosis: Diagnosis;
   onFocus: (id: string) => void;
 }) {
-  const sources = Array.from(new Set(diagnosis.evidence.map((e) => e.source))).slice(0, 3);
+  const [selection, setSelection] = useState("");
+  const candidates = diagnosis.root_cause_candidates;
+  const candidate = candidates.find(item => item.candidate_id === selection) ?? candidates[0];
+  const linked = new Set(candidate?.evidence_ids);
+  const groups = new Map<string, string[]>();
+  for (const evidence of diagnosis.evidence) {
+    if (!linked.has(evidence.id)) continue;
+    const ids = groups.get(evidence.source) ?? [];
+    ids.push(evidence.id);
+    groups.set(evidence.source, ids);
+  }
+
   return (
-    <section className="evidence-map-card section-block">
-      <header className="section-header">
-        <FileSearch size={16} />
-        <h3>诊断因果证据网络图 (Causal Evidence Map)</h3>
-      </header>
-      <div className="evidence-map-body">
-        <div className="evidence-map-workspace">
-          <div className="map-column">
-            <span className="column-title">根因 (Candidates)</span>
-            <div className="map-nodes">
-              {diagnosis.root_cause_candidates.slice(0, 2).map((rc) => (
-                <div key={rc.candidate_id} className={`map-node candidate-node priority-${rc.priority}`}>
-                  <div className="node-header">
-                    <code>{rc.candidate_id}</code>
-                    <strong>{rc.title_zh || rc.title}</strong>
-                  </div>
-                </div>
+    <Section icon={<FileSearch size={16} />} title="诊断因果证据网络图" className="evidence-map-card">
+      {candidate ? (
+        <>
+          <label className="candidate-picker">
+            查看候选根因
+            <select value={candidate.candidate_id} onChange={event => setSelection(event.target.value)}>
+              {candidates.map(item => (
+                <option key={item.candidate_id} value={item.candidate_id}>
+                  {item.candidate_id} · {item.title_zh || item.title}
+                </option>
               ))}
-            </div>
-          </div>
-
-          <div className="map-connector-column"><div className="connector-path" /></div>
-
-          <div className="map-column">
-            <span className="column-title">关联证据 (Evidence)</span>
-            <div className="map-nodes">
-              {diagnosis.evidence.slice(0, 4).map((ev) => {
-                const isAlarm = ev.source.includes("alarm");
-                const isSensor = ev.source.includes("sensor");
-                const typeClass = isAlarm ? "alarm" : isSensor ? "sensor" : "record";
-                return (
-                  <button
-                    key={ev.id}
-                    className={`map-node evidence-node type-${typeClass}`}
-                    onClick={() => onFocus(ev.id)}
-                    title="点击定位到下方原始数据"
-                  >
-                    <code>{ev.id}</code>
-                    <span>{ev.summary}</span>
-                  </button>
-                );
-              })}
-              {diagnosis.evidence.length > 4 && (
-                <div className="map-nodes-more">+ 还有 {diagnosis.evidence.length - 4} 项关联</div>
-              )}
-            </div>
-          </div>
-
-          <div className="map-connector-column"><div className="connector-path" /></div>
-
-          <div className="map-column">
-            <span className="column-title">数据源 (Sources)</span>
-            <div className="map-nodes">
-              {sources.map((source) => (
-                <div key={source} className="map-node source-node">
-                  <FileText size={12} />
-                  <span>{source}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+            </select>
+          </label>
+          <dl className="source-evidence">
+            {Array.from(groups, ([source, ids]) => (
+              <div key={source}>
+                <dt><code>{source}</code></dt>
+                <dd><EvidenceTags ids={ids} onFocus={onFocus} /></dd>
+              </div>
+            ))}
+          </dl>
+          {!groups.size && <p>此候选暂无关联证据。</p>}
+        </>
+      ) : <p>当前案例缺少可关联到候选根因的证据。</p>}
+    </Section>
   );
 }

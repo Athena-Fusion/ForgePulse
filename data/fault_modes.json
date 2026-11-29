@@ -82,6 +82,7 @@
       "primary_alarm_codes": ["DRV-410"],
       "related_sensor_fields": ["drive_current_a", "web_tension_n", "thickness_um"],
       "primary_sensor_fields": ["drive_current_a"],
+      "primary_threshold_directions": {"drive_current_a": "high"},
       "diagnostic_role": "equipment_cause",
       "common_causes": [
         "Coating material buildup on roller surfaces",

@@ -1,0 +1,35 @@
+.reference-buttons {
+  display: flex;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+}
+.run-reference p {
+  overflow-wrap: anywhere;
+}
+.run-reference ul {
+  padding: 0;
+  margin: 0.5rem 0;
+  list-style: none;
+}
+.run-reference li {
+  border-top: 1px solid var(--line);
+  padding: 0.65rem 0;
+}
+.run-reference li > span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--ink-mute);
+}
+.run-reference dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 0.65rem;
+  margin: 0.45rem 0 0;
+}
+.run-reference dt {
+  color: var(--ink-mute);
+}
+.run-reference dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

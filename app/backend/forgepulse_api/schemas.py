@@ -2,7 +2,10 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
+
+
+from .services.reference_run import ReferenceComparison
 
 
 DiagnosisStatus = Literal[
@@ -21,6 +24,7 @@ DiagnosticRole = Literal[
 class Evidence(BaseModel):
     id: str
     source: str
+    source_ref: str | None = None
     summary: str
     timestamp: str | None = None
     field: str | None = None
@@ -59,6 +63,13 @@ class RootCauseCandidate(BaseModel):
     missing_evidence: list[str] = Field(default_factory=list)
 
 
+    @computed_field
+    @property
+    def evidence_match_score(self) -> float:
+        """Rule-based points after role and evidence-sufficiency caps, out of 100."""
+        return round(self.confidence * 100, 1)
+
+
 class RecommendedAction(BaseModel):
     action_id: str
     title: str
@@ -85,7 +96,8 @@ class ProcessStep(BaseModel):
 
 class DataQualityReport(BaseModel):
     sensor_rows: int
-    alarm_events: int
+    alarm_events: int | None
+    alarm_source_available: bool = True
     sop_sections: int
     maintenance_records: int
     missing_fields: list[str]
@@ -141,7 +153,36 @@ class AgentReasoning(BaseModel):
     warning: str | None = None
 
 
+class MaterialWindow(BaseModel):
+    start: str
+    end: str
+
+
+class RollMatch(MaterialWindow):
+    roll_id: str
+    batch: str
+    row: int
+    original_start: str
+    original_end: str
+
+
+class MaterialTrace(BaseModel):
+    file: str
+    line: str
+    station: str
+    window: MaterialWindow
+    total_rows: int
+    station_rows: int
+    matches: list[RollMatch]
+    gaps: list[MaterialWindow]
+    overlaps: list[MaterialWindow]
+    end_record_count: int
+
+
 class Diagnosis(BaseModel):
+    reference_comparison: ReferenceComparison | None = None
+    material_trace: MaterialTrace | None = None
+    mapping_profile: dict | None = None
     case_id: str
     diagnosis_status: DiagnosisStatus = "provisional"
     incident_summary: str

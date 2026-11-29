@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+from math import isfinite
+from statistics import median
 from typing import Any
 
 
@@ -17,18 +20,43 @@ THRESHOLDS: dict[str, dict[str, float]] = {
 }
 
 
-def _to_float(value: str) -> float:
-    try:
-        return float(value)
-    except (ValueError, TypeError):
-        return 0.0
+def sampling_continuity(rows: list[dict]) -> tuple[float | None, list[bool], dict[str, float]]:
+    """Estimate this export's cadence without assuming a fixed sampling frequency."""
+    intervals = []
+    previous = None
+    for row in rows:
+        try:
+            current = datetime.fromisoformat(row["timestamp"])
+        except (TypeError, ValueError):
+            current = None
+        try:
+            seconds = (current - previous).total_seconds() if previous is not None and current is not None else None
+        except TypeError:
+            # A change between local and offset-aware time has no defined duration.
+            seconds = None
+        intervals.append(seconds)
+        previous = current
+
+    positive = [s for s in intervals if s is not None and s > 0]
+    period = median(positive) if len(positive) >= 2 else None
+    if period is not None:
+        typical = sum(0.75 * period <= s <= 1.25 * period for s in positive)
+        if typical < 2 or typical * 2 <= len(positive):
+            period = None
+    # Only label a sustained run if at least two intervals support a typical cadence.
+    # Three nominal periods allow ordinary jitter and an occasional missed sample.
+    continuous = [period is not None and s is not None and 0 < s <= 3 * period for s in intervals]
+    gaps = {row["timestamp"]: seconds for row, seconds, joins in zip(rows, intervals, continuous)
+            if period is not None and seconds is not None and seconds > 0 and not joins}
+    return period, continuous, gaps
 
 
-def analyze_sensor_data(rows: list[dict[str, str]]) -> dict[str, Any]:
+def analyze_sensor_data(rows: list[dict[str, str]], thresholds: dict | None = None) -> dict[str, Any]:
     """Run threshold and drift analysis on sensor data.
 
     Returns a dict with:
-      - anomalies: list of per-field anomaly records
+      - anomalies: list of per-field anomaly records. A field whose band is None
+        is examined for observed drift without evaluating control limits.
       - peak_values: per-field min/max observed
       - correlated_findings: high-level observations linking fields
     """
@@ -38,31 +66,46 @@ def analyze_sensor_data(rows: list[dict[str, str]]) -> dict[str, Any]:
     anomalies: list[dict[str, Any]] = []
     peak_values: dict[str, dict[str, Any]] = {}
 
-    for field, band in THRESHOLDS.items():
-        if field not in rows[0]:
+    anomaly_times: dict[str, set[str]] = {}
+    _, continuous_steps, _ = sampling_continuity(rows)
+    for field, band in (thresholds if thresholds is not None else THRESHOLDS).items():
+        samples = []
+        for index, row in enumerate(rows):
+            raw = row.get(field)
+            if raw is None or raw == "":
+                continue
+            value = float(raw)
+            if not isfinite(value):
+                raise ValueError(f"{field} must be a finite number")
+            samples.append((index, row["timestamp"], value))
+        if not samples:
             continue
-        field_rows = [row for row in rows if row.get(field, "") not in ("", None)]
-        if not field_rows:
-            continue
-        vals = [_to_float(row[field]) for row in field_rows]
+        vals = [sample[2] for sample in samples]
+        times: set[str] = set()
+        anomaly_times[field] = times
 
         vmin, vmax = min(vals), max(vals)
         peak_values[field] = {
             "min": vmin,
             "max": vmax,
-            "min_ts": field_rows[vals.index(vmin)]["timestamp"],
-            "max_ts": field_rows[vals.index(vmax)]["timestamp"],
+            "min_ts": samples[vals.index(vmin)][1],
+            "max_ts": samples[vals.index(vmax)][1],
         }
 
-        # Detect threshold violations
-        violations = []
-        for i, v in enumerate(vals):
-            if v > band["high"]:
-                violations.append({"timestamp": field_rows[i]["timestamp"], "value": v, "direction": "high"})
-            elif v < band["low"]:
-                violations.append({"timestamp": field_rows[i]["timestamp"], "value": v, "direction": "low"})
+        # Keep both extremes so a larger low excursion cannot hide an overload.
+        violations_by_side = {"high": [], "low": []}
+        if band is not None:
+            for i, v in enumerate(vals):
+                if v > band["high"]:
+                    violations_by_side["high"].append({"timestamp": samples[i][1], "value": v, "direction": "high"})
+                elif v < band["low"]:
+                    violations_by_side["low"].append({"timestamp": samples[i][1], "value": v, "direction": "low"})
 
-        if violations:
+        for side, violations in violations_by_side.items():
+            if not violations:
+                continue
+            times.update(item["timestamp"] for item in violations)
+            extreme_value = max if side == "high" else min
             anomalies.append({
                 "field": field,
                 "type": "threshold_violation",
@@ -70,69 +113,55 @@ def analyze_sensor_data(rows: list[dict[str, str]]) -> dict[str, Any]:
                 "threshold_high": band["high"],
                 "violation_count": len(violations),
                 "first_violation": violations[0],
-                "worst_violation": max(violations, key=lambda x: abs(x["value"] - (band["high"] if x["direction"] == "high" else band["low"]))),
+                "worst_violation": extreme_value(violations, key=lambda item: item["value"]),
             })
 
-        # Detect drift (monotonic rise or fall over 3+ consecutive points)
-        if len(vals) >= 3:
-            rise_count = sum(1 for i in range(1, len(vals)) if vals[i] > vals[i - 1])
-            fall_count = sum(1 for i in range(1, len(vals)) if vals[i] < vals[i - 1])
-            if rise_count >= len(vals) - 2 and vmax - vmin > 3.0:
-                anomalies.append({
-                    "field": field,
-                    "type": "sustained_drift_up",
-                    "start_value": vals[0],
-                    "peak_value": vmax,
-                    "delta": round(vmax - vals[0], 2),
-                    "peak_ts": peak_values[field]["max_ts"],
-                })
-            elif fall_count >= len(vals) - 2 and vmin - vals[0] < -3.0:
-                anomalies.append({
-                    "field": field,
-                    "type": "sustained_drift_down",
-                    "start_value": vals[0],
-                    "trough_value": vmin,
-                    "delta": round(vmin - vals[0], 2),
-                    "trough_ts": peak_values[field]["min_ts"],
-                })
+        # Keep the strongest contiguous drift in each direction. A missing
+        # reading, timestamp gap, plateau, or reversal ends the run.
+        strongest = {}
+        run_start = 0
+        direction = 0
+        for i in range(1, len(samples)):
+            step = vals[i] - vals[i - 1]
+            if not continuous_steps[samples[i][0]] or samples[i][0] != samples[i - 1][0] + 1 or step == 0:
+                run_start, direction = i, 0
+                continue
+            sign = 1 if step > 0 else -1
+            if direction != sign:
+                run_start, direction = i - 1, sign
+            delta = vals[i] - vals[run_start]
+            if i - run_start >= 2 and abs(delta) > 3.0:
+                previous = strongest.get(sign)
+                if previous is None or abs(delta) > abs(previous[0]):
+                    strongest[sign] = (delta, run_start, i)
+        for sign, (delta, start, end) in strongest.items():
+            extreme = "peak" if sign > 0 else "trough"
+            anomalies.append({
+                "field": field,
+                "type": "sustained_drift_up" if sign > 0 else "sustained_drift_down",
+                "start_value": vals[start],
+                "start_ts": samples[start][1],
+                f"{extreme}_value": vals[end],
+                "delta": round(delta, 2),
+                f"{extreme}_ts": samples[end][1],
+            })
+            times.update(sample[1] for sample in samples[start:end + 1])
 
-    # Correlated findings: cross-field observations
-    correlated_findings: list[dict[str, Any]] = []
-
-    # Check if zone 2 temp spike coincides with thickness drift
-    z2_anomaly = [a for a in anomalies if a.get("field") == "dryer_zone_2_temp_c"]
-    th_anomaly = [a for a in anomalies if a.get("field") == "thickness_um"]
-    tn_anomaly = [a for a in anomalies if a.get("field") == "web_tension_n"]
-
-    if z2_anomaly and th_anomaly:
-        correlated_findings.append({
-            "observation": "thickness_drift_correlated_with_temperature",
-            "detail": "Coating thickness drift coincides with dryer zone 2 temperature deviation.",
-            "fields": ["dryer_zone_2_temp_c", "thickness_um"],
-        })
-
-    if z2_anomaly and tn_anomaly:
-        correlated_findings.append({
-            "observation": "tension_oscillation_correlated_with_temperature",
-            "detail": "Web tension oscillation occurred alongside dryer zone 2 temperature instability.",
-            "fields": ["dryer_zone_2_temp_c", "web_tension_n"],
-        })
-
-    if tn_anomaly and th_anomaly:
-        correlated_findings.append({
-            "observation": "thickness_drift_correlated_with_tension",
-            "detail": "Coating thickness drift occurred during web tension oscillation.",
-            "fields": ["web_tension_n", "thickness_um"],
-        })
-
-    # Fan frequency drift check
-    fan_anomaly = [a for a in anomalies if a.get("field") == "fan_frequency_hz"]
-    if fan_anomaly and z2_anomaly:
-        correlated_findings.append({
-            "observation": "fan_frequency_drift_with_temperature",
-            "detail": "Fan frequency drop coincides with dryer zone 2 temperature deviation.",
-            "fields": ["fan_frequency_hz", "dryer_zone_2_temp_c"],
-        })
+    pairs = [
+        ("dryer_zone_2_temp_c", "thickness_um", "thickness_drift_correlated_with_temperature"),
+        ("dryer_zone_2_temp_c", "web_tension_n", "tension_oscillation_correlated_with_temperature"),
+        ("web_tension_n", "thickness_um", "thickness_drift_correlated_with_tension"),
+        ("fan_frequency_hz", "dryer_zone_2_temp_c", "fan_frequency_drift_with_temperature"),
+    ]
+    correlated_findings = []
+    for first, second, observation in pairs:
+        overlap = anomaly_times.get(first, set()) & anomaly_times.get(second, set())
+        if overlap:
+            correlated_findings.append({
+                "observation": observation,
+                "detail": f"{first} and {second} have overlapping anomalies at {len(overlap)} sample times.",
+                "fields": [first, second],
+            })
 
     return {
         "anomalies": anomalies,

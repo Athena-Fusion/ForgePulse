@@ -5,7 +5,7 @@ describe("labels", () => {
   it("translates known evidence issue prefixes to Chinese", () => {
     expect(translateEvidenceIssue("primary alarm: DRY-122")).toBe("主报警证据： DRY-122");
     expect(translateEvidenceIssue("critical sensor field: fan_frequency_hz")).toBe(
-      "关键传感器字段： fan_frequency_hz",
+      "关键传感器字段： 风机频率",
     );
   });
 

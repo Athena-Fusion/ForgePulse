@@ -1,4 +1,7 @@
 {
+  "reference_comparison": null,
+  "material_trace": null,
+  "mapping_profile": null,
   "case_id": "coating_line_conflicting_evidence_005",
   "diagnosis_status": "conflicting_evidence",
   "incident_summary": "Dryer alarm conflicts with fan frequency evidence. Alarm and sensor evidence conflict; verification is required before repair. Incident window: 2026-09-18T15:00:00+08:00 to 2026-09-18T15:24:00+08:00.",
@@ -22,6 +25,15 @@
       ]
     },
     {
+      "timestamp": "2026-09-18T15:16:00+08:00",
+      "title": "fan_frequency_hz reached trough",
+      "detail": "fan_frequency_hz drifted downward to 41.4 (Δ-6.6).",
+      "severity": "major",
+      "evidence_ids": [
+        "EV-004"
+      ]
+    },
+    {
       "timestamp": "2026-09-18T15:21:20+08:00",
       "title": "Alarm DRY-122",
       "detail": "Major: Dryer zone 2 temperature deviation above control band (status: recovered)",
@@ -29,12 +41,22 @@
       "evidence_ids": [
         "EV-002"
       ]
+    },
+    {
+      "timestamp": "2026-09-18T15:24:00+08:00",
+      "title": "fan_frequency_hz reached peak",
+      "detail": "fan_frequency_hz drifted upward to 47.8 (Δ+6.4).",
+      "severity": "major",
+      "evidence_ids": [
+        "EV-005"
+      ]
     }
   ],
   "evidence": [
     {
       "id": "EV-001",
       "source": "alarms.csv",
+      "source_ref": null,
       "summary": "DRY-122 major alarm: Dryer zone 2 temperature deviation above control band",
       "timestamp": "2026-09-18T15:06:15+08:00",
       "field": null,
@@ -43,6 +65,7 @@
     {
       "id": "EV-002",
       "source": "alarms.csv",
+      "source_ref": null,
       "summary": "DRY-122 major alarm: Dryer zone 2 temperature deviation above control band",
       "timestamp": "2026-09-18T15:21:20+08:00",
       "field": null,
@@ -51,6 +74,7 @@
     {
       "id": "EV-003",
       "source": "sensor_readings.csv",
+      "source_ref": null,
       "summary": "fan_frequency_hz below threshold at 41.4",
       "timestamp": "2026-09-18T15:16:00+08:00",
       "field": "fan_frequency_hz",
@@ -58,35 +82,66 @@
     },
     {
       "id": "EV-004",
+      "source": "sensor_readings.csv",
+      "source_ref": null,
+      "summary": "fan_frequency_hz sustained downward drift, trough 41.4 (Δ-6.6)",
+      "timestamp": "2026-09-18T15:16:00+08:00",
+      "field": "fan_frequency_hz",
+      "value": "41.4"
+    },
+    {
+      "id": "EV-005",
+      "source": "sensor_readings.csv",
+      "source_ref": null,
+      "summary": "fan_frequency_hz sustained upward drift, peak 47.8 (Δ+6.4)",
+      "timestamp": "2026-09-18T15:24:00+08:00",
+      "field": "fan_frequency_hz",
+      "value": "47.8"
+    },
+    {
+      "id": "EV-006",
       "source": "sop_dryer_airflow_verification.md",
+      "source_ref": null,
       "summary": "SOP section 'Overview' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
       "value": null
     },
     {
-      "id": "EV-005",
+      "id": "EV-007",
       "source": "sop_dryer_airflow_verification.md",
+      "source_ref": null,
       "summary": "SOP section 'DRY-122 Instrument Verification' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
       "value": null
     },
     {
-      "id": "EV-006",
+      "id": "EV-008",
       "source": "sop_dryer_airflow_verification.md",
+      "source_ref": null,
       "summary": "SOP section 'AIR-305 Fan Frequency Verification' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
       "value": null
     },
     {
-      "id": "EV-007",
+      "id": "EV-009",
       "source": "maintenance_records.md",
+      "source_ref": null,
       "summary": "Maintenance record M-2026-151: A dryer alarm and fan frequency drop occurred in the same window. The repair decision was deferred until sensor calibration and inverter output were checked independently.",
       "timestamp": null,
       "field": null,
       "value": "M-2026-151"
+    },
+    {
+      "id": "EV-010",
+      "source": "交班记录",
+      "source_ref": null,
+      "summary": "The control system reported a zone 2 temperature alarm, while the recorded zone temperature stayed normal and fan frequency dropped sharply.",
+      "timestamp": null,
+      "field": null,
+      "value": null
     }
   ],
   "root_cause_candidates": [
@@ -99,9 +154,10 @@
       "evidence_ids": [
         "EV-001",
         "EV-002",
-        "EV-005",
-        "EV-006",
-        "EV-007"
+        "EV-010",
+        "EV-007",
+        "EV-008",
+        "EV-009"
       ],
       "rationale": "Matched alarm codes: DRY-122. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
       "score_breakdown": {
@@ -117,7 +173,8 @@
       "why_ranked": "Ranked from alarm 100%, sensor 0%, SOP 100%, maintenance 50%, and operator note 22% evidence.",
       "missing_evidence": [
         "primary sensor anomaly: dryer_zone_2_temp_c"
-      ]
+      ],
+      "evidence_match_score": 59.0
     },
     {
       "candidate_id": "RC-002",
@@ -127,8 +184,11 @@
       "priority": "medium",
       "evidence_ids": [
         "EV-003",
-        "EV-006",
-        "EV-007"
+        "EV-004",
+        "EV-005",
+        "EV-010",
+        "EV-008",
+        "EV-009"
       ],
       "rationale": "Anomalous sensor fields: fan_frequency_hz. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
       "score_breakdown": {
@@ -144,7 +204,8 @@
       "why_ranked": "Ranked from alarm 0%, sensor 100%, SOP 50%, maintenance 50%, and operator note 16% evidence.",
       "missing_evidence": [
         "primary alarm: AIR-305"
-      ]
+      ],
+      "evidence_match_score": 44.0
     }
   ],
   "primary_root_cause": {
@@ -156,9 +217,10 @@
     "evidence_ids": [
       "EV-001",
       "EV-002",
-      "EV-005",
-      "EV-006",
-      "EV-007"
+      "EV-010",
+      "EV-007",
+      "EV-008",
+      "EV-009"
     ],
     "rationale": "Matched alarm codes: DRY-122. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
     "score_breakdown": {
@@ -174,7 +236,8 @@
     "why_ranked": "Ranked from alarm 100%, sensor 0%, SOP 100%, maintenance 50%, and operator note 22% evidence.",
     "missing_evidence": [
       "primary sensor anomaly: dryer_zone_2_temp_c"
-    ]
+    ],
+    "evidence_match_score": 59.0
   },
   "contributing_factors": [],
   "downstream_effects": [],
@@ -244,7 +307,7 @@
   },
   "postmortem_summary": "The incident contains conflicting alarm and sensor evidence. Validate instrumentation and timestamp alignment before selecting a repair path.",
   "limitations": [
-    "This diagnosis is generated from synthetic demo data.",
+    "Interpret this diagnosis within the supplied case data and incident window.",
     "Real equipment actions require factory safety procedures and engineer confirmation.",
     "Configured value estimates are scenario calculations, not validated production results.",
     "Deterministic analysis only – no LLM reasoning applied."
@@ -265,7 +328,7 @@
     {
       "step": "Signal Anomaly Detection",
       "status": "completed",
-      "detail": "Detected 1 anomalies across 1 fields. Correlated findings: 0.",
+      "detail": "Detected 3 anomalies across 1 fields. Correlated findings: 0.",
       "duration_ms": null
     },
     {
@@ -301,7 +364,7 @@
     {
       "step": "Report Generation",
       "status": "completed",
-      "detail": "Generated timeline (3 events), work order, evidence graph (15 links), and value estimates.",
+      "detail": "Generated timeline (5 events), work order, evidence graph (22 links), and value estimates.",
       "duration_ms": null
     }
   ],
@@ -335,17 +398,22 @@
     },
     {
       "source_id": "RC-001",
-      "target_id": "EV-005",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-001",
-      "target_id": "EV-006",
+      "target_id": "EV-010",
       "relation": "supported_by"
     },
     {
       "source_id": "RC-001",
       "target_id": "EV-007",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-001",
+      "target_id": "EV-008",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-001",
+      "target_id": "EV-009",
       "relation": "supported_by"
     },
     {
@@ -355,12 +423,27 @@
     },
     {
       "source_id": "RC-002",
-      "target_id": "EV-006",
+      "target_id": "EV-004",
       "relation": "supported_by"
     },
     {
       "source_id": "RC-002",
-      "target_id": "EV-007",
+      "target_id": "EV-005",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-002",
+      "target_id": "EV-010",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-002",
+      "target_id": "EV-008",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-002",
+      "target_id": "EV-009",
       "relation": "supported_by"
     },
     {
@@ -380,12 +463,12 @@
     },
     {
       "source_id": "EV-004",
-      "target_id": "sop_dryer_airflow_verification.md",
+      "target_id": "sensor_readings.csv",
       "relation": "from_source"
     },
     {
       "source_id": "EV-005",
-      "target_id": "sop_dryer_airflow_verification.md",
+      "target_id": "sensor_readings.csv",
       "relation": "from_source"
     },
     {
@@ -395,13 +478,29 @@
     },
     {
       "source_id": "EV-007",
+      "target_id": "sop_dryer_airflow_verification.md",
+      "relation": "from_source"
+    },
+    {
+      "source_id": "EV-008",
+      "target_id": "sop_dryer_airflow_verification.md",
+      "relation": "from_source"
+    },
+    {
+      "source_id": "EV-009",
       "target_id": "maintenance_records.md",
+      "relation": "from_source"
+    },
+    {
+      "source_id": "EV-010",
+      "target_id": "交班记录",
       "relation": "from_source"
     }
   ],
   "data_quality": {
     "sensor_rows": 7,
     "alarm_events": 2,
+    "alarm_source_available": true,
     "sop_sections": 2,
     "maintenance_records": 1,
     "missing_fields": [],

@@ -1,0 +1,198 @@
+.signal-trace {
+  min-width: 0;
+}
+.trace-controls,
+.trace-key,
+.trace-pages,
+.trace-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+.trace-controls label,
+.trace-readout label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.signal-trace select {
+  min-width: 0;
+  max-width: 100%;
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+  min-height: 34px;
+}
+.trace-controls label {
+  max-width: 100%;
+}
+.trace-summary,
+.trace-key,
+.trace-times,
+.trace-scale,
+.trace-note {
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.trace-key {
+  gap: 8px 15px;
+  margin-bottom: 12px;
+}
+.trace-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.trace-key span::before {
+  content: "";
+  width: 13px;
+}
+.trace-key-band::before {
+  height: 9px;
+  background: var(--signal-soft);
+  border: 1px solid var(--signal-line);
+}
+.trace-key-signal::before {
+  border-top: 2px solid var(--signal);
+}
+.trace-key-alarm::before {
+  border-top: 2px dashed var(--amber);
+}
+.trace-key-cursor::before {
+  border-top: 2px dotted var(--ink);
+}
+.trace-lane {
+  margin: 10px 0 0;
+}
+.trace-lane figcaption {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.trace-lane figcaption span,
+.trace-lane small {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+.trace-viewport {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: stretch;
+}
+.trace-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 3px 8px 2px 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.trace-viewport svg {
+  display: block;
+  width: 100%;
+  height: 104px;
+  cursor: crosshair;
+  overflow: visible;
+}
+.trace-viewport path,
+.trace-viewport line {
+  vector-effect: non-scaling-stroke;
+}
+.trace-band {
+  fill: var(--signal-soft);
+}
+.trace-limit {
+  stroke: var(--signal-line);
+}
+.trace-alarm {
+  stroke: var(--amber);
+  stroke-dasharray: 5 4;
+}
+.trace-cursor {
+  stroke: var(--ink);
+  stroke-dasharray: 1 3;
+  stroke-width: 1.7px;
+}
+.trace-line {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 1.8px;
+}
+.trace-dot,
+.trace-exceed {
+  stroke-linecap: round;
+  stroke-width: 4.5px;
+}
+.trace-dot {
+  stroke: var(--signal-ink);
+}
+.trace-exceed {
+  stroke: var(--red);
+}
+.trace-times {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-left: 48px;
+  font-variant-numeric: tabular-nums;
+}
+.trace-times time:last-child {
+  text-align: right;
+}
+.trace-pages {
+  justify-content: flex-end;
+  margin: 10px 0 0;
+}
+.trace-readout {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto;
+  justify-content: start;
+  align-items: end;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.trace-step {
+  gap: 4px;
+}
+.trace-step button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+}
+.trace-source {
+  grid-column: 1/-1;
+  overflow-wrap: anywhere;
+}
+.trace-source p {
+  display: inline-block;
+  margin: 3px 12px 0 0;
+}
+.trace-source strong {
+  display: block;
+}
+@media (max-width: 650px) {
+  .trace-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .trace-controls label:last-child:nth-child(3) {
+    grid-column: 1/-1;
+  }
+  .trace-readout {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .trace-times {
+    font-size: 11px;
+  }
+}

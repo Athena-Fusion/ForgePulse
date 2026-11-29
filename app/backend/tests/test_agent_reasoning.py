@@ -200,3 +200,17 @@ def test_openai_provider_reason_drops_unknown_candidate_notes(monkeypatch):
     review = provider.reason(diagnosis)
 
     assert review.candidate_notes == []
+
+
+def test_malformed_reference_types_keep_deterministic_diagnosis(monkeypatch):
+    from io import BytesIO
+
+    content = json.dumps({"review_summary": "review", "referenced_evidence_ids": [17, "missing"]})
+    payload = json.dumps({"choices": [{"message": {"content": content}}]}).encode()
+    monkeypatch.setattr("forgepulse_api.services.model_provider.request.urlopen", lambda *a, **kw: BytesIO(payload))
+    provider = OpenAICompatibleModelProvider("http://example.test/v1", "test", "test")
+    monkeypatch.setattr("forgepulse_api.services.diagnosis.get_model_provider", lambda: provider)
+    diagnosis = build_diagnosis(CASE_ID)
+    assert diagnosis.agent_reasoning.warning
+    assert diagnosis.agent_reasoning.referenced_evidence_ids == []
+    assert diagnosis.diagnosis_status == "confirmed"

@@ -17,7 +17,7 @@ export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: (
 
 export function Loading({ label }: { label?: string }) {
   return (
-    <div className="loading">
+    <div className="loading" role="status">
       <Activity className="spin" />
       <span>{label ?? "正在核验数据、报警和维修证据"}</span>
     </div>

@@ -14,6 +14,7 @@ Configuration (environment):
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import os
@@ -44,16 +45,16 @@ def _load_api_keys() -> dict[str, str]:
         if not entry:
             continue
         if ":" not in entry:
-            logger.warning("Ignoring malformed API key entry (missing role): %r", entry)
-            continue
+            raise ValueError("Invalid FORGEPULSE_API_KEYS entry: role required")
         key, role = entry.rsplit(":", 1)
         key, role = key.strip(), role.strip().lower()
         if role not in _VALID_ROLES:
-            logger.warning("Ignoring API key with unknown role %r (expected viewer|engineer|admin)", role)
-            continue
+            raise ValueError("Invalid FORGEPULSE_API_KEYS role: expected viewer, engineer or admin")
         if not key:
-            continue
+            raise ValueError("Invalid FORGEPULSE_API_KEYS entry: empty key")
         keys[key] = role
+    if not keys:
+        raise ValueError("FORGEPULSE_API_KEYS contains no valid entries")
     return keys
 
 
@@ -133,6 +134,8 @@ async def verify_api_key(request: Request, api_key: str | None = Depends(_api_ke
     if not keys:
         # Open mode: rate-limit by IP to avoid runaway abuse.
         ip = request.client.host if request.client else "unknown"
+        if os.getenv("FORGEPULSE_PILOT_DB", "").strip() and ip not in {"127.0.0.1", "::1"}:
+            raise HTTPException(403, "匿名试点仅允许本机连接，厂内访问须配置密钥")
         if _rate_exceeded(ip, _ip_log):
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -147,8 +150,8 @@ async def verify_api_key(request: Request, api_key: str | None = Depends(_api_ke
             headers={"WWW-Authenticate": 'ApiKey realm="forgepulse"'},
         )
     role = keys[api_key]
-    # Mask key for logging/audit (first 4 chars only).
-    masked = api_key[:4] + "…" if len(api_key) > 4 else api_key[:1] + "…"
+    # Identify each pilot author without storing or exposing any of the credential.
+    masked = hashlib.sha256(api_key.encode()).hexdigest()[:16]
     # Set the principal BEFORE the rate-limit check so a 429 is still audited
     # against the correct caller.
     request.state.principal = Principal(key_id=masked, role=role, open_mode=False)

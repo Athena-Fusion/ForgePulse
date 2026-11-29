@@ -1,0 +1,99 @@
+"""Conservative, offline recognition of coating-line shift observations."""
+import re
+from dataclasses import dataclass
+
+# Each family maps to the same stable fault-mode IDs as the diagnosis engine.
+TERMS = {
+    "FM-001": ("二区温度", "二区温控", "烘箱温度", "烘温", "超温", "温漂", "温控", "温度"),
+    "FM-002": ("张力", "摆辊", "松带"),
+    "FM-003": ("风机", "风量", "风频", "排风", "变频器"),
+    "FM-004": ("清辊", "擦辊", "辊面", "辊筒", "粘辊", "驱动电流", "机械阻力"),
+    "FM-005": ("膜厚", "涂层厚度", "厚薄", "厚度"),
+}
+NEGATIVE = re.compile(r"(未见|并无|未再|未发现|未出现|无明显|没有|没见|没出现|没异常|不再|并未|未(?:偏|过|下降|升高|降低|波动|报警|超|发生|发现)|排除|无(?!法|规律|规则)|正常|平稳)")
+UNCERTAIN = re.compile(r"疑似|怀疑|待查|待核|可能|不确定|未确认|未排除|不排除|未能排除|不能排除|无法排除|无法确认|待确认|待检查|是否|未证实|待证实|未核实|有待验证|若出现|如出现|风险|有可能")
+PERSISTING = re.compile(r"未恢复|没恢复|未解决|未消除|未回稳|未消失|仍不正常|恢复失败")
+RECOVERY = re.compile(r"恢复|已复位|已消除|回稳|已解决|已消失|已消退")
+OBSERVED = re.compile(r"异常|故障|超温|波动|抖动|跳动|振荡|摆动|偏[高低]|过[高低]|不稳|滞后|下降|升高|降低|漂移|温漂|不足|报警|跳变|未达标|粘|污染|脏|条纹|超[限差]|断带|松带|不均|偏差|过载|突升|失稳")
+ACTION = re.compile(r"检查|清辊|擦辊|更换|复位|校验|调整|换卷|换料")
+TENSION_PROFILE = r"(?:横向|横幅)?张力(?:横向|横幅)?(?:分布|剖面)"
+WEB_DEFECT = re.compile(r"打皱|起皱|褶皱|白点|烘裂|裂纹|划痕|断纸|断带|跑偏|"
+                        + TENSION_PROFILE + r"(?:明显|持续)?(?:偏斜|不均|异常|波动)")
+SURFACE_FINDING = re.compile(r"发现|可见|出现|存在|检出|观察到|仍有")
+SURFACE_INSTRUCTION = re.compile(r"排查|留意|关注|检查|针对|处理|消除")
+SURFACE_CONDITION = re.compile(r"如果|一旦|若|如(?:有|发现|出现|检出)")
+ZERO_COUNT = re.compile(r"(?:数(?:量)?)?(?:为|是|[：:])(?:零|0)(?![.\d])")
+SIGNAL_CHANGE = r"(?:持续|仍然|明显|仍|有)?(?:" + OBSERVED.pattern + ")"
+LOW_READING = r"(?:偏低|过低|低于|低过|不足|下降|降低|下滑|跌破|低)"
+HIGH_READING = r"(?:偏高|过高|高于|超过上限|超上限|升高|增高|过载)"
+ROLLER_RESISTANCE = re.compile(r"(?:辊面|辊筒|过辊|滚筒)(?:上|有|出现|明显|存在|严重|检测到)*(?:粘|黏|脏|污染|沾料|油污)|粘辊|机械阻力(?:偏大|过大|增加|增大|升高)")
+
+
+def _low_drive_current_only(clause: str, aliases: list[str]) -> bool:
+    names = "|".join(re.escape(name) for name in ("驱动电流", *aliases))
+    reading = "(?:" + names + r")(?:读数|数值|明显|持续|先|一直|略|仍|\s)*"
+    low = re.search(reading + LOW_READING + "|低(?:" + names + ")", clause, re.I)
+    if not low or ROLLER_RESISTANCE.search(clause):
+        return False
+    later_high = re.match(r"(?:随后|后又|后|再|转而|又)(?:明显|曾)?" + HIGH_READING, clause[low.end():])
+    return not (later_high or re.search(reading + HIGH_READING, clause, re.I))
+
+
+@dataclass(frozen=True)
+class Observation:
+    text: str
+    state: str
+    modes: tuple[str, ...]
+
+
+def recognize(note: str, point_aliases: dict[str, list[str]] | None = None) -> list[Observation]:
+    result = []
+    # Split contrasting equipment observations even when an operator omitted punctuation.
+    terms = {mode: (*words, *(point_aliases or {}).get(mode, [])) for mode, words in TERMS.items()}
+    subjects = {word for words in terms.values() for word in words} | {"面密度", "断带"}
+    vocabulary = sorted(subjects, key=len, reverse=True)
+    subject = "|".join(map(re.escape, vocabulary))
+    clauses = re.sub(r"(正常|异常|偏高|偏低|波动|平稳|恢复|下降|升高|超限)(?:而|且)?(?=" + subject + ")", r"\1，", note)
+    for raw in re.split(r"[，,。；;！!\n]+|(?<=[？?])|但是|但|而且", clauses):
+        clause = raw.strip()
+        if not clause or not re.search(r"[\u3400-\u9fff]", clause):
+            continue
+        # A cross-web profile does not measure scalar tension-loop response.
+        signal_text = re.sub(TENSION_PROFILE, " ", clause)
+        modes = tuple(mode for mode, words in terms.items() if any(word.casefold() in signal_text.casefold() for word in words))
+        if "FM-001" in modes and re.search(r"一区|1区|一段|zone\s*1\b", clause, re.I) and not re.search(r"二区|2区|二段|zone\s*2\b", clause, re.I):
+            modes = tuple(mode for mode in modes if mode != "FM-001")
+        surface = WEB_DEFECT.search(clause)
+        if (clause.endswith(("?", "？")) or UNCERTAIN.search(clause)
+                or (surface and SURFACE_CONDITION.search(clause[:surface.start()]))):
+            state = "待核验"
+        elif PERSISTING.search(clause):
+            state = "异常持续"
+        elif RECOVERY.search(clause):
+            state = "恢复记录"
+        elif NEGATIVE.search(clause) or (surface and ZERO_COUNT.match(clause[surface.end():])):
+            state = "未见异常"
+        elif surface and (re.search(r"防止|预防|避免", clause[:surface.start()])
+                          or (SURFACE_INSTRUCTION.search(clause) and not SURFACE_FINDING.search(clause))):
+            state = "操作记录"
+        elif OBSERVED.search(clause) or surface:
+            state = "异常描述"
+        elif ACTION.search(clause):
+            state = "操作记录"
+        else:
+            state = "现场备注"
+        if surface and state in {"异常描述", "异常持续"}:
+            # A reported product defect needs a separate abnormal machine signal.
+            modes = tuple(mode for mode in modes if any(
+                re.search(re.escape(word) + SIGNAL_CHANGE, signal_text, re.I)
+                for word in terms[mode]
+            ))
+        if "面密度" in clause and "FM-005" in modes and state in {"异常描述", "异常持续"}:
+            # Both quantities can share a predicate, e.g. 厚度和面密度均偏低.
+            thickness_change = r"(?:(?:和|与|及|、)面密度)?(?:均|都|也|同时)?" + SIGNAL_CHANGE
+            if not any(re.search(re.escape(word) + thickness_change, signal_text, re.I) for word in terms["FM-005"]):
+                modes = tuple(mode for mode in modes if mode != "FM-005")
+        if "FM-004" in modes and _low_drive_current_only(clause, (point_aliases or {}).get("FM-004", [])):
+            modes = tuple(mode for mode in modes if mode != "FM-004")
+        result.append(Observation(clause, state, modes))
+    return result

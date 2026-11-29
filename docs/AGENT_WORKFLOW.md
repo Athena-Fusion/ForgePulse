@@ -9,7 +9,7 @@ ForgePulse 的 Agent 目标不是聊天，而是完成设备异常诊断工作�
 ForgePulse 采用**双层架构**，这是其可信度的根基：
 
 1. **确定性引擎（事实来源）** —— `diagnosis.py:_execute_diagnosis` 是纯确定性的
-   8 步流水线。它产出所有结构化结论：诊断状态、根因候选、置信度、评分、
+   8 步流水线。它产出所有结构化结论：诊断状态、根因候选、证据匹配分、
    推荐动作、工单。给定相同输入，输出逐字节相同（评估的 `deterministic_output`
    检查与反事实敏感性都依赖此性质）。
 
@@ -47,7 +47,7 @@ LLM 复核默认关闭（`FORGEPULSE_MODEL_PROVIDER=offline`），通过 `?reaso
 5. Diagnose
    - 生成根因候选。
    - 关联每个候选的证据。
-   - 给出置信度和优先级。
+   - 给出百分制证据匹配分和排查优先级。
 
 6. Plan
    - 给出不停机检查项。
@@ -61,7 +61,7 @@ LLM 复核默认关闭（`FORGEPULSE_MODEL_PROVIDER=offline`），通过 `?reaso
 
 ## Root Cause Ranking Formula
 
-第一版可使用启发式评分：
+规则引擎按以下权重合并匹配程度。
 
 ```text
 score = alarm_match * 0.30
@@ -71,7 +71,7 @@ score = alarm_match * 0.30
       + operator_note_match * 0.10
 ```
 
-分数不是最终真相，只用于排序排查优先级。
+工作台以百分制显示证据匹配分。伴随因素最高 82 分，质量影响最高 74 分；证据不足和证据冲突分别限制为 49 分和 59 分。维修回填保留工程师的独立结论，供后续排查参考。
 
 ## Required Output Sections
 

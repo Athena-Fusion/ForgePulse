@@ -1,7 +1,7 @@
 [project]
 name = "forgepulse-backend"
-version = "0.2.0"
-description = "Backend skeleton for ForgePulse industrial diagnosis agent"
+dynamic = ["version"]
+description = "Offline coating-line incident diagnosis workbench"
 requires-python = ">=3.11"
 dependencies = [
   "fastapi>=0.115",
@@ -13,6 +13,9 @@ dependencies = [
 dev = [
   "pytest>=8.0"
 ]
+
+[tool.setuptools.dynamic]
+version = {attr = "forgepulse_api.__version__"}
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

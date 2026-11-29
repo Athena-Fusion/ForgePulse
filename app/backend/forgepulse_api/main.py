@@ -7,12 +7,16 @@ import os
 import uuid
 from typing import Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
 
+from forgepulse_api import __version__, pilot, repair_archive
+from forgepulse_api.services import pilot_store
+from forgepulse_api.services.line_mapping import MappingError
+from forgepulse_api.services.model_provider import OfflineModelProvider
 from forgepulse_api.security import (
     Principal,
     audit_dispatch,
@@ -26,11 +30,9 @@ from forgepulse_api.services.case_loader import (
     validate_case_directory,
     get_case_dir,
 )
-from forgepulse_api.services.diagnosis import build_diagnosis
 from forgepulse_api.services.model_provider import get_model_provider
 from forgepulse_api.services.report_writer import render_markdown_report
 
-APP_VERSION = "0.3.0"
 logger = logging.getLogger(__name__)
 
 logging.basicConfig(
@@ -38,7 +40,24 @@ logging.basicConfig(
     format="%(asctime)s %(levelname)s %(name)s %(message)s",
 )
 
-app = FastAPI(title="ForgePulse API", version=APP_VERSION)
+app = FastAPI(title="ForgePulse API", version=__version__)
+
+app.include_router(pilot.router)
+app.include_router(repair_archive.router)
+
+if pilot_store.enabled() and is_open_mode() and os.getenv("FORGEPULSE_PILOT_LOCAL_WRITE") != "1":
+    raise RuntimeError("Configure FORGEPULSE_API_KEYS for pilot data or explicitly enable local loopback demo writes")
+
+
+@app.exception_handler(MappingError)
+async def mapping_error(request: Request, exc: MappingError):
+    return JSONResponse({"detail": str(exc)}, status_code=422)
+
+
+@app.exception_handler(pilot_store.Conflict)
+async def revision_conflict(request: Request, exc: pilot_store.Conflict):
+    return JSONResponse({"detail": str(exc)}, status_code=409)
+
 
 allowed_origins = [
     origin.strip()
@@ -53,7 +72,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_credentials=False,
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST", "PUT"],
+    expose_headers=["X-ForgePulse-Pilot"],
     allow_headers=["Accept", "Content-Type", "X-API-Key", "Authorization"],
 )
 
@@ -89,18 +109,19 @@ def health():
     """Return service health, provider mode, case count, and rate-limit config (no secrets)."""
     return {
         "status": "ok",
-        "version": APP_VERSION,
+        "version": __version__,
         "provider_mode": provider.name,
         "open_mode": is_open_mode(),
-        "case_count": len(list_available_cases()),
+        "case_count": len(list_available_cases()) + (len(pilot_store.cases()) if pilot_store.enabled() else 0),
         "rate_limit_per_minute": os.getenv("FORGEPULSE_RATE_LIMIT", "60"),
     }
 
 
 @app.get("/cases")
-def list_cases(_: Principal = Depends(verify_api_key)):
+def list_cases(response: Response, principal: Principal = Depends(verify_api_key)):
     """List available cases with metadata."""
-    cases = []
+    response.headers["X-ForgePulse-Pilot"] = pilot.access(principal)
+    cases = pilot_store.cases() if pilot_store.enabled() else []
     for case_id in list_available_cases():
         try:
             m = load_case_manifest(case_id)
@@ -131,7 +152,8 @@ def diagnose_case(
     - ``off``: never call the LLM; pure deterministic output.
     """
     try:
-        return build_diagnosis(case_id, reasoning=reasoning).model_dump()
+        diagnosis = pilot.diagnose(case_id, reasoning)
+        return diagnosis.model_dump()
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except CaseValidationError as e:
@@ -147,8 +169,9 @@ def diagnose_case(
 def export_report(case_id: str, _: Principal = Depends(verify_api_key)):
     """Export diagnosis as Markdown report."""
     try:
-        diagnosis = build_diagnosis(case_id)
-        report = render_markdown_report(diagnosis)
+        diagnosis = pilot.diagnose(case_id)
+        repair = pilot_store.latest_repair(case_id) if pilot_store.enabled() else None
+        report = render_markdown_report(diagnosis, origin=pilot_store.case_origin(case_id), repair=repair)
         return PlainTextResponse(content=report, media_type="text/markdown")
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
@@ -177,6 +200,21 @@ def list_fault_modes(_: Principal = Depends(verify_api_key)):
 def validate_case(case_id: str, _: Principal = Depends(verify_api_key)):
     """Return validation errors and warnings for a registered case."""
     try:
+        data = pilot_store.imported(case_id)
+        if data is not None:
+            manifest = data["manifest"]
+            points = manifest["mapping_profile"]["points"]
+            sensor_rows = data["sensor_rows"]
+            warnings = [f"未采集到有效读数：{field}" for field in points if not any(r.get(field) for r in sensor_rows)]
+            available = manifest.get("alarm_source_available", True)
+            if not available:
+                warnings.append("报警原件未提供，事故窗口内的报警情况未知")
+            elif not data["alarm_rows"]:
+                warnings.append("事故时间窗内没有报警")
+            return {"valid": True, "errors": [], "warnings": warnings, "manifest": manifest,
+                    "sensor_rows": len(sensor_rows), "alarm_rows": len(data["alarm_rows"]) if available else None,
+                    "alarm_source_available": available,
+                    "sensor_fields": ["timestamp", *points], "alarm_fields": list(manifest["mapping_profile"]["alarm_columns"])}
         return validate_case_directory(get_case_dir(case_id))
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))
@@ -186,7 +224,9 @@ def validate_case(case_id: str, _: Principal = Depends(verify_api_key)):
 def enhance_narrative(case_id: str, _: Principal = Depends(verify_api_key)):
     """Optionally improve summary wording without changing diagnosis facts."""
     try:
-        diagnosis = build_diagnosis(case_id)
+        if pilot_store.imported(case_id) is not None:
+            return OfflineModelProvider().enhance(pilot.diagnose(case_id, "off")).model_dump()
+        diagnosis = pilot.diagnose(case_id, "off")
         return get_model_provider().enhance(diagnosis).model_dump()
     except FileNotFoundError as e:
         raise HTTPException(status_code=404, detail=str(e))

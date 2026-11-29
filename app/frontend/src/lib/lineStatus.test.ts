@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { computeLineStatus } from "./lineStatus";
 import type { Diagnosis } from "../types";
+import { emptyProfile } from "./pilot";
 
 function diagWith(evidence: { id: string; source: string; field?: string; value?: string }[], status: Diagnosis["diagnosis_status"] = "confirmed"): Diagnosis {
   return {
@@ -27,10 +28,21 @@ function diagWith(evidence: { id: string; source: string; field?: string; value?
 }
 
 describe("computeLineStatus", () => {
-  it("returns all-normal when diagnosis is null", () => {
+  it("leaves observation-only and unmapped stations unassessed while retaining an independent alarm", () => {
+    const d = diagWith([
+      {id:"V1",source:"sensor",field:"web_tension_n"}, {id:"A1",source:"alarm",value:"DRY-122"},
+    ]);
+    d.mapping_profile = emptyProfile();
+    d.mapping_profile.points.web_tension_n = {column:"张力", unit:"N", critical:false};
+    const stations = computeLineStatus(d);
+    expect(stations.tension.status).toBe("unknown");
+    expect(stations.coater.status).toBe("unknown");
+    expect(stations.dryer2.status).toBe("critical");
+  });
+  it("returns unassessed stations when diagnosis is null", () => {
     const stations = computeLineStatus(null);
-    expect(stations.dryer2.status).toBe("normal");
-    expect(stations.tension.status).toBe("normal");
+    expect(stations.dryer2.status).toBe("unknown");
+    expect(stations.tension.status).toBe("unknown");
     expect(Object.keys(stations)).toHaveLength(6);
   });
 

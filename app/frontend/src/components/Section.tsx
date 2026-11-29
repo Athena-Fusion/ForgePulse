@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
-import type { Evidence } from "../types";
+import type { Evidence, RootCauseCandidate } from "../types";
 import { percentage } from "../lib/api";
 
 export function Section({
@@ -25,14 +25,18 @@ export function Section({
   );
 }
 
-export function ScoreBar({ label, value }: { label: string; value: number }) {
+export function MatchScore({ candidate }: { candidate: RootCauseCandidate }) {
+  return <strong className="match-score"><small>证据匹配分</small>{candidate.evidence_match_score ?? Math.round(candidate.confidence * 100)}<small> / 100</small></strong>;
+}
+
+export function ScoreBar({ label, value, weight }: { label: string; value: number; weight: number }) {
   return (
     <div className="score-row">
       <span>{label}</span>
       <div className="score-track">
         <div className="score-fill" style={{ width: percentage(value) }} />
       </div>
-      <strong>{percentage(value)}</strong>
+      <strong>{Math.round(value * weight * 10) / 10}/{weight}</strong>
     </div>
   );
 }
@@ -75,6 +79,7 @@ export function EvidenceItem({
               <dd>{evidence.value}</dd>
             </>
           )}
+          {evidence.source_ref && <><dt>原始位置</dt><dd>{evidence.source_ref}</dd></>}
           <dt>摘要</dt>
           <dd>{evidence.summary}</dd>
         </dl>

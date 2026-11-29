@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 
 from forgepulse_api.schemas import (
@@ -22,12 +23,9 @@ from forgepulse_api.schemas import (
 )
 from forgepulse_api.services.case_loader import (
     CaseValidationError,
-    load_case_manifest,
-    load_sensor_readings,
-    load_alarms,
-    load_maintenance_records,
-    load_sop,
+    load_case_data,
 )
+from forgepulse_api.services.handover import TENSION_PROFILE, recognize
 from forgepulse_api.services.model_provider import get_model_provider
 from forgepulse_api.services.alarm_parser import parse_alarms
 from forgepulse_api.services.sensor_analyzer import analyze_sensor_data
@@ -46,64 +44,67 @@ def _load_fault_modes() -> list[dict]:
     return []
 
 
-def _build_evidence(
+def _build_evidence_and_timeline(
     alarm_events: list[dict],
     sensor_results: dict,
     retrieval: dict,
-) -> list[Evidence]:
-    """Build evidence list from alarms, sensor analysis, and retrieval results."""
+    files: dict,
+    unbounded: set[str],
+) -> tuple[list[Evidence], list[TimelineEvent], dict[str, str]]:
     evidence_list: list[Evidence] = []
-    ev_counter = 0
+    timeline: list[TimelineEvent] = []
+    threshold_sides: dict[str, str] = {}
 
     def next_id() -> str:
-        nonlocal ev_counter
-        ev_counter += 1
-        return f"EV-{ev_counter:03d}"
+        return f"EV-{len(evidence_list) + 1:03d}"
 
-    # Alarm-based evidence
-    for event in alarm_events:
-        code = event["alarm_code"]
-        evidence_list.append(Evidence(
-            id=next_id(),
-            source="alarms.csv",
-            timestamp=event["timestamp"],
-            summary=f"{code} {event['severity']} alarm: {event['message']}",
-            value=code,
+    def record(evidence: Evidence, title: str, detail: str, severity: str) -> None:
+        evidence_list.append(evidence)
+        timeline.append(TimelineEvent(
+            timestamp=evidence.timestamp, title=title, detail=detail,
+            severity=severity, evidence_ids=[evidence.id],
         ))
 
-    # Sensor anomaly evidence
+    for event in alarm_events:
+        code = event["alarm_code"]
+        severity = event["severity"]
+        evidence = Evidence(
+            id=next_id(), source=files["alarms"], timestamp=event["timestamp"], value=code,
+            summary=f"{code} {severity} alarm: {event['message']}",
+            source_ref=event.get("source_ref"),
+        )
+        detail = f"{severity.capitalize()}: {event['message']} (status: {event['status']})"
+        record(evidence, f"Alarm {code}", detail, severity_label(severity))
+
     for anomaly in sensor_results.get("anomalies", []):
         field = anomaly["field"]
-        atype = anomaly["type"]
-        if atype == "threshold_violation":
+        if anomaly["type"] == "threshold_violation":
             worst = anomaly["worst_violation"]
-            direction_text = "above" if worst["direction"] == "high" else "below"
-            evidence_list.append(Evidence(
-                id=next_id(),
-                source="sensor_readings.csv",
-                timestamp=worst["timestamp"],
-                field=field,
-                value=f"{worst['value']}",
-                summary=f"{field} {direction_text} threshold at {worst['value']}",
-            ))
-        elif atype == "sustained_drift_up":
-            evidence_list.append(Evidence(
-                id=next_id(),
-                source="sensor_readings.csv",
-                timestamp=anomaly["peak_ts"],
-                field=field,
-                value=f"{anomaly['peak_value']}",
-                summary=f"{field} sustained upward drift, peak {anomaly['peak_value']} (Δ+{anomaly['delta']})",
-            ))
-        elif atype == "sustained_drift_down":
-            evidence_list.append(Evidence(
-                id=next_id(),
-                source="sensor_readings.csv",
-                timestamp=anomaly["trough_ts"],
-                field=field,
-                value=f"{anomaly['trough_value']}",
-                summary=f"{field} sustained downward drift, trough {anomaly['trough_value']} (Δ{anomaly['delta']})",
-            ))
+            threshold_sides[next_id()] = worst["direction"]
+            ts, value = worst["timestamp"], worst["value"]
+            direction = "above" if worst["direction"] == "high" else "below"
+            summary = f"{field} {direction} threshold at {value}"
+            title = f"{field} threshold violation"
+            verb = "exceeded" if direction == "above" else "fell below"
+            detail = f"{field} {verb} threshold at {value}."
+        else:
+            rising = anomaly["type"] == "sustained_drift_up"
+            extreme = "peak" if rising else "trough"
+            direction = "upward" if rising else "downward"
+            ts, value = anomaly[f"{extreme}_ts"], anomaly[f"{extreme}_value"]
+            delta = f"{anomaly['delta']:+}"
+            summary = f"{field} sustained {direction} drift, {extreme} {value} (Δ{delta})"
+            title = f"{field} reached {extreme}"
+            detail = f"{field} drifted {direction} to {value} (Δ{delta})."
+            if field in unbounded:
+                summary = f"{field} 实测{'上升' if rising else '下降'} {abs(anomaly['delta']):g}，配方限值待确认"
+                title = f"{field} 实测趋势"
+                detail = summary
+        evidence = Evidence(
+            id=next_id(), source=files["sensors"], field=field,
+            timestamp=ts, value=str(value), summary=summary,
+        )
+        record(evidence, title, detail, "info" if field in unbounded else "major")
 
     # SOP match evidence – use actual filename from retrieval
     for match in retrieval.get("sop_matches", []):
@@ -127,105 +128,23 @@ def _build_evidence(
                 break
         evidence_list.append(Evidence(
             id=next_id(),
-            source="maintenance_records.md",
+            source=files["maintenance_records"],
             summary=f"Maintenance record {rid}: {summary_line}",
             value=rid,
         ))
 
-    return evidence_list
-
-
-def _build_timeline(
-    alarm_events: list[dict],
-    sensor_results: dict,
-    evidence_list: list[Evidence],
-) -> list[TimelineEvent]:
-    """Build timeline from alarm events and sensor anomalies."""
-    ev_by_source_value: dict[str, str] = {}
-    for ev in evidence_list:
-        key_parts = [ev.source]
-        if ev.value:
-            key_parts.append(ev.value)
-        if ev.timestamp:
-            key_parts.append(ev.timestamp)
-        if len(key_parts) > 1:
-            ev_by_source_value["|".join(key_parts)] = ev.id
-
-    def _find_ev_ids(source: str, value: str = "", timestamp: str = "") -> list[str]:
-        key = f"{source}|{value}|{timestamp}"
-        if key in ev_by_source_value:
-            return [ev_by_source_value[key]]
-        ids = []
-        for k, vid in ev_by_source_value.items():
-            parts = k.split("|")
-            if parts[0] != source:
-                continue
-            if value and (len(parts) < 2 or parts[1] != value):
-                continue
-            if timestamp and parts[-1] != timestamp:
-                continue
-            ids.append(vid)
-        return ids
-
-    timeline: list[TimelineEvent] = []
-
-    # Alarm events
-    for event in alarm_events:
-        code = event["alarm_code"]
-        sev = severity_label(event.get("severity", "info"))
-        timeline.append(TimelineEvent(
-            timestamp=event["timestamp"],
-            title=f"Alarm {code}",
-            detail=f"{event['severity'].capitalize()}: {event['message']} (status: {event['status']})",
-            severity=sev,
-            evidence_ids=_find_ev_ids("alarms.csv", code, event["timestamp"]),
-        ))
-
-    # Sensor anomaly events
-    for anomaly in sensor_results.get("anomalies", []):
-        field = anomaly["field"]
-        atype = anomaly["type"]
-        if atype == "threshold_violation":
-            worst = anomaly["worst_violation"]
-            ts = worst["timestamp"]
-            direction = "exceeded" if worst["direction"] == "high" else "fell below"
-            timeline.append(TimelineEvent(
-                timestamp=ts,
-                title=f"{field} threshold violation",
-                detail=f"{field} {direction} threshold at {worst['value']}.",
-                severity="major",
-                evidence_ids=_find_ev_ids("sensor_readings.csv", "", ts),
-            ))
-        elif atype == "sustained_drift_up":
-            ts = anomaly["peak_ts"]
-            timeline.append(TimelineEvent(
-                timestamp=ts,
-                title=f"{field} reached peak",
-                detail=f"{field} drifted upward to {anomaly['peak_value']} (Δ+{anomaly['delta']}).",
-                severity="major",
-                evidence_ids=_find_ev_ids("sensor_readings.csv", "", ts),
-            ))
-        elif atype == "sustained_drift_down":
-            ts = anomaly["trough_ts"]
-            timeline.append(TimelineEvent(
-                timestamp=ts,
-                title=f"{field} reached trough",
-                detail=f"{field} drifted downward to {anomaly['trough_value']} (Δ{anomaly['delta']}).",
-                severity="major",
-                evidence_ids=_find_ev_ids("sensor_readings.csv", "", ts),
-            ))
-
-    timeline.sort(key=lambda e: e.timestamp)
-    return timeline
+    timeline.sort(key=lambda event: datetime.fromisoformat(event.timestamp))
+    return evidence_list, timeline, threshold_sides
 
 
 def _compute_score(
     fault_mode: dict,
     alarm_codes: list[str],
-    anomaly_fields: list[str],
+    anomaly_fields: set[str],
     sop_match_count: int,
     maint_match_count: int,
     operator_note: str,
+    handover_support: bool = False,
 ) -> ScoreBreakdown:
     """Compute root cause score breakdown per the AGENT_WORKFLOW formula."""
     fm_alarms = set(fault_mode.get("primary_alarm_codes") or fault_mode.get("related_alarm_codes", []))
@@ -243,10 +162,9 @@ def _compute_score(
     else:
         sensor_correlation = 0.0
 
-    # sop_match: 1.0 if any SOP section matched, 0.0 otherwise
+    # Two matching sections or records saturate the corresponding evidence family.
     sop_match = min(1.0, sop_match_count * 0.5)
 
-    # maintenance_similarity: 1.0 if any maintenance record matched, 0.0 otherwise
     maintenance_similarity = min(1.0, maint_match_count * 0.5)
 
     # operator_note_match: token overlap with the title, symptoms, and causes.
@@ -266,6 +184,9 @@ def _compute_score(
         operator_note_match = len(keywords.intersection(note_tokens)) / len(keywords)
     else:
         operator_note_match = 0.0
+
+    if handover_support:
+        operator_note_match = 1.0
 
     total = (
         alarm_match * 0.30
@@ -340,34 +261,50 @@ def _candidate_retrieval_matches(fault_mode: dict, retrieval: dict) -> tuple[lis
 
 
 def _build_root_causes(
-    sensor_results: dict,
+    threshold_sides: dict[str, str],
     alarm_events: list[dict],
     retrieval: dict,
     evidence_list: list[Evidence],
     manifest: dict,
     fault_modes: list[dict],
-) -> list[RootCauseCandidate]:
+    unbounded: set[str],
+) -> tuple[list[RootCauseCandidate], list[str]]:
     """Build root cause candidates from fault mode matching + evidence."""
     ev_id_set = {ev.id for ev in evidence_list}
     alarm_codes = [e["alarm_code"] for e in alarm_events]
-    anomaly_fields = [a["field"] for a in sensor_results.get("anomalies", [])]
+    sensor_evidence = [item for item in evidence_list if item.field and item.field not in unbounded]
     operator_note = manifest.get("operator_note", "")
 
+    points = manifest.get("mapping_profile", {}).get("points", {})
+    point_aliases = {
+        mode["fault_mode_id"]: [points[f]["column"] for f in mode.get("primary_sensor_fields", []) if f in points]
+        for mode in fault_modes
+    }
+    observations = recognize(operator_note, point_aliases)
+    support: dict[str, list[str]] = {}
+    if observations:
+        for observation in observations:
+            eid = f"EV-{len(evidence_list) + 1:03d}"
+            evidence_list.append(Evidence(
+                id=eid, source="交班记录", value=observation.state, summary=observation.text,
+            ))
+            if observation.state in {"异常描述", "异常持续"}:
+                for mode in observation.modes:
+                    support.setdefault(mode, []).append(eid)
+        # Chinese clauses are already evaluated with their polarity.
+        operator_note = ""
+    elif operator_note.strip():
+        note_id = f"EV-{len(evidence_list) + 1:03d}"
+        evidence_list.append(Evidence(id=note_id, source="交班记录", summary=operator_note))
+    triggering_events = {(e["timestamp"], e["alarm_code"]) for e in alarm_events}
     # Map helpers
     def ev_ids_for_codes(*codes: str) -> list[str]:
         code_set = set(codes)
         return [
             ev.id
             for ev in evidence_list
-            if ev.value in code_set and ev.id in ev_id_set
+            if ev.value in code_set and ev.id in ev_id_set and (ev.timestamp, ev.value) in triggering_events
         ]
-
-    def ev_ids_for_fields(*fields: str) -> list[str]:
-        ids = []
-        for ev in evidence_list:
-            if ev.field in fields:
-                ids.append(ev.id)
-        return [i for i in ids if i in ev_id_set]
 
     def ev_ids_for_records(*record_ids: str) -> list[str]:
         ids = []
@@ -378,6 +315,7 @@ def _build_root_causes(
         return [i for i in ids if i in ev_id_set]
 
     candidates: list[RootCauseCandidate] = []
+    directional_conflicts: list[str] = []
     rc_counter = 0
 
     # Match each fault mode against observed data
@@ -387,6 +325,13 @@ def _build_root_causes(
         primary_alarms = set(fm.get("primary_alarm_codes", []))
         primary_fields = set(fm.get("primary_sensor_fields", []))
         role = fm.get("diagnostic_role", "equipment_cause")
+        required_sides = fm.get("primary_threshold_directions", {})
+        matched_sensors = [
+            item for item in sensor_evidence if item.field in fm_fields and (
+                item.field not in required_sides or threshold_sides.get(item.id) == required_sides[item.field]
+            )
+        ]
+        anomaly_fields = {item.field for item in matched_sensors}
 
         # Check if any alarm code or anomaly field matches this fault mode
         alarm_hit = bool(fm_alarms.intersection(alarm_codes))
@@ -409,6 +354,7 @@ def _build_root_causes(
             len(sop_matches),
             len(maintenance_matches),
             operator_note,
+            bool(support.get(fm["fault_mode_id"])),
         )
 
         # Skip very low scores
@@ -416,14 +362,17 @@ def _build_root_causes(
             continue
 
         # Collect evidence IDs
-        ev_ids = ev_ids_for_codes(*fm_alarms) + ev_ids_for_fields(*fm_fields)
+        ev_ids = ev_ids_for_codes(*fm_alarms) + [item.id for item in matched_sensors]
+
+        if score.operator_note_match:
+            ev_ids.extend(support[fm["fault_mode_id"]] if observations else [note_id])
 
         relevant_sop_titles = {item.get("section_title", "") for item in sop_matches}
         relevant_record_ids = {item.get("record_id", "") for item in maintenance_matches}
         for ev in evidence_list:
-            if ev.source == "maintenance_records.md" and ev.value in relevant_record_ids and ev.id not in ev_ids:
+            if ev.source == manifest["files"]["maintenance_records"] and ev.value in relevant_record_ids and ev.id not in ev_ids:
                 ev_ids.append(ev.id)
-            if ev.source != "maintenance_records.md" and any(
+            if ev.source == manifest["files"]["sop"] and any(
                 title and title in ev.summary for title in relevant_sop_titles
             ) and ev.id not in ev_ids:
                 ev_ids.append(ev.id)
@@ -456,13 +405,34 @@ def _build_root_causes(
         missing_evidence = []
         if primary_alarms and not primary_alarms.intersection(alarm_codes):
             missing_evidence.append(f"primary alarm: {', '.join(sorted(primary_alarms))}")
-        if primary_fields and not primary_fields.intersection(anomaly_fields):
+        if primary_fields and not primary_fields.intersection(anomaly_fields) and not required_sides:
             missing_evidence.append(f"primary sensor anomaly: {', '.join(sorted(primary_fields))}")
+        for field, side in required_sides.items():
+            if field in anomaly_fields:
+                continue
+            expected = "高于上限" if side == "high" else "低于下限"
+            observed = "低于下限" if side == "high" else "高于上限"
+            missing_evidence.append(f"{field} {expected}的实测记录")
+            opposite = [item.id for item in sensor_evidence
+                        if item.field == field and item.id in threshold_sides and threshold_sides[item.id] != side]
+            alarm_refs = ev_ids_for_codes(*primary_alarms)
+            if opposite and alarm_refs:
+                directional_conflicts.append(
+                    f"{fm['fault_mode_id']} 的主报警（{', '.join(alarm_refs)}）与测量方向冲突。"
+                    f"{field} 仅记录到{observed}（{', '.join(opposite)}），该模式要求{expected}。"
+                )
         why_ranked = (
             f"Ranked from alarm {score.alarm_match:.0%}, sensor {score.sensor_correlation:.0%}, "
             f"SOP {score.sop_match:.0%}, maintenance {score.maintenance_similarity:.0%}, "
             f"and operator note {score.operator_note_match:.0%} evidence."
         )
+
+        if manifest.get("mapping_profile"):
+            why_ranked = (
+                f"分项匹配程度：报警 {score.alarm_match:.0%}、传感器 {score.sensor_correlation:.0%}、"
+                f"SOP {score.sop_match:.0%}、维修资料 {score.maintenance_similarity:.0%}、"
+                f"交班记录 {score.operator_note_match:.0%}。"
+            )
 
         candidates.append(RootCauseCandidate(
             candidate_id=candidate_id,
@@ -497,7 +467,7 @@ def _build_root_causes(
     for i, c in enumerate(candidates, 1):
         c.candidate_id = f"RC-{i:03d}"
 
-    return candidates
+    return candidates, directional_conflicts
 
 
 def _build_actions(
@@ -507,6 +477,9 @@ def _build_actions(
     diagnosis_status: str = "provisional",
     missing_evidence: list[str] | None = None,
     conflicting_evidence: list[str] | None = None,
+    *,
+    evidence: list[Evidence],
+    threshold_sides: dict[str, str],
 ) -> list[RecommendedAction]:
     """Build recommended actions from root causes, SOP, and manifest context."""
     actions: list[RecommendedAction] = []
@@ -520,17 +493,32 @@ def _build_actions(
         return f"ACT-{act_counter:03d}"
 
     if diagnosis_status == "insufficient_evidence":
-        actions.append(RecommendedAction(
-            action_id=next_id(),
-            title="Collect missing diagnostic evidence",
-            type="collect_data",
-            linked_candidate_ids=[],
-            detail=(
-                "Collect and validate the following evidence before confirming a root cause: "
-                + "; ".join(missing_evidence)
-            ),
-            role="equipment_engineer",
-        ))
+        checks = (
+            ("coat_weight_g_m2", r"(?:面密度|涂布量)(?:横向|分布|读数|明显|持续)*(?:不均|异常|不稳|波动|偏[高低差]|超[差限])",
+             "核对同卷横向面密度", "quality_engineer",
+             "对照同卷同一纵向位置左、中、右的面密度记录，核对单位、线速和取样位置，区分整幅变化与单侧偏差。"),
+            ("web_edge_position_mm", r"断纸|(?:纸幅|卷材|极片|箔材|基材|料带|隔膜)(?:横向|发生|出现|明显|持续)*(?:跑偏|断带)|"
+             + TENSION_PROFILE + r"(?:明显|持续)?(?:偏斜|不均|异常|波动)",
+             "核对各工位的卷材边缘轨迹", "equipment_engineer",
+             "按卷号和接卷时刻对齐各工位的边缘位置记录，并对照上游横幅张力分布，核实是否出现偏移以及最早出现的位置。"),
+        )
+        for field, observation, title, role, instruction in checks:
+            sources = [
+                e.id for e in evidence if (e.field == field and e.id in threshold_sides)
+                or (e.source == "交班记录" and e.value in {"异常描述", "异常持续"}
+                    and re.search(observation, e.summary))
+            ]
+            if sources:
+                actions.append(RecommendedAction(
+                    action_id=next_id(), title=title, type="collect_data", role=role,
+                    linked_candidate_ids=[], detail=f"依据 {'、'.join(sources[:3])}。{instruction}",
+                ))
+        if missing_evidence or not actions:
+            actions.append(RecommendedAction(
+                action_id=next_id(), title="核对事故时段的诊断证据", type="collect_data",
+                linked_candidate_ids=[], role="equipment_engineer",
+                detail="；".join(missing_evidence) or "核对异常首次出现的时刻，并对照同配方正常时段的原始采样和交班记录。",
+            ))
         actions.append(RecommendedAction(
             action_id=next_id(),
             title="Perform bounded manual inspection",
@@ -692,17 +680,23 @@ def _build_data_quality(
     maint_records = len(re.findall(r"^## Record ", maintenance_text, re.MULTILINE))
 
     # Expected evidence fields are case-specific. Missing fields are warnings, not malformed input.
-    required_sensor_fields = manifest.get("expected_sensor_fields", ["timestamp"])
-    missing = []
-    if sensor_rows:
-        present_fields = set(sensor_rows[0].keys())
-        missing = [f for f in required_sensor_fields if f not in present_fields]
+    required_sensor_fields = list(dict.fromkeys([
+        *manifest.get("expected_sensor_fields", ["timestamp"]),
+        *manifest.get("critical_evidence_fields", []),
+    ]))
+    missing = [
+        field for field in required_sensor_fields
+        if not any(row.get(field) not in ("", None) for row in sensor_rows)
+    ]
 
     warnings = []
     invalid_fields: list[str] = []
     if len(sensor_rows) < 5:
         warnings.append("Very few sensor data points – analysis may be unreliable.")
-    if len(alarm_events) == 0:
+    alarm_available = manifest.get("alarm_source_available", True)
+    if not alarm_available:
+        warnings.append("报警原件未提供，窗口内的报警情况未知。")
+    elif len(alarm_events) == 0:
         warnings.append("No alarm events in the incident window.")
     if missing:
         warnings.append(f"Missing sensor fields: {', '.join(missing)}")
@@ -716,7 +710,8 @@ def _build_data_quality(
 
     return DataQualityReport(
         sensor_rows=len(sensor_rows),
-        alarm_events=len(alarm_events),
+        alarm_events=len(alarm_events) if alarm_available else None,
+        alarm_source_available=alarm_available,
         sop_sections=sop_sections,
         maintenance_records=maint_records,
         missing_fields=missing,
@@ -730,6 +725,9 @@ def _assess_diagnosis(
     candidates: list[RootCauseCandidate],
     data_quality: DataQualityReport,
     manifest: dict,
+    directional_conflicts: list[str],
+    unbounded: set[str],
+    fault_modes: list[dict],
 ) -> tuple[str, RootCauseCandidate | None, list[RootCauseCandidate], list[RootCauseCandidate], list[str], list[str]]:
     """Assess evidence sufficiency and separate causes, factors, and effects."""
     equipment_causes = [item for item in candidates if item.diagnostic_role == "equipment_cause"]
@@ -740,10 +738,17 @@ def _assess_diagnosis(
     critical_fields = set(manifest.get("critical_evidence_fields", []))
     missing_critical = sorted(critical_fields.intersection(data_quality.missing_fields))
     missing_evidence = [f"critical sensor field: {field}" for field in missing_critical]
+    if not data_quality.alarm_source_available:
+        missing_evidence.append("报警记录未提供，需用现场日志核对事故时段")
+    required_limits = critical_fields.intersection(unbounded) if primary else unbounded
     if primary:
         missing_evidence.extend(primary.missing_evidence)
+        mode = next(m for m in fault_modes if m["fault_mode_id"] == primary.fault_mode_id)
+        required_limits.update(unbounded.intersection(mode.get("primary_sensor_fields", [])))
+    if required_limits:
+        missing_evidence.append("请核对配方上下限：" + "、".join(sorted(required_limits)))
 
-    conflicting_evidence: list[str] = []
+    conflicting_evidence = list(directional_conflicts)
     if len(equipment_causes) >= 2:
         alarm_leader = max(
             equipment_causes,
@@ -771,6 +776,7 @@ def _assess_diagnosis(
     elif (
         primary is None
         or missing_critical
+        or required_limits
         or primary.confidence < 0.55
         or (
             primary.score_breakdown is not None
@@ -778,7 +784,7 @@ def _assess_diagnosis(
         )
     ):
         status = "insufficient_evidence"
-    elif primary.confidence >= 0.75 and not primary.missing_evidence:
+    elif primary.confidence >= 0.75 and not primary.missing_evidence and not missing_evidence:
         status = "confirmed"
     else:
         status = "provisional"
@@ -853,17 +859,12 @@ def _execute_diagnosis(
     # Step 1: Load case data
     try:
         if case_data is None:
-            manifest = load_case_manifest(case_id)
-            sensor_rows = load_sensor_readings(case_id)
-            alarm_rows = load_alarms(case_id)
-            sop_text = load_sop(case_id)
-            maintenance_text = load_maintenance_records(case_id)
-        else:
-            manifest = case_data["manifest"]
-            sensor_rows = case_data["sensor_rows"]
-            alarm_rows = case_data["alarm_rows"]
-            sop_text = case_data["sop_text"]
-            maintenance_text = case_data["maintenance_text"]
+            case_data = load_case_data(case_id)
+        manifest = case_data["manifest"]
+        sensor_rows = case_data["sensor_rows"]
+        alarm_rows = case_data["alarm_rows"]
+        sop_text = case_data["sop_text"]
+        maintenance_text = case_data["maintenance_text"]
     except (FileNotFoundError, CaseValidationError):
         raise
     except (OSError, KeyError, TypeError, ValueError) as e:
@@ -877,8 +878,20 @@ def _execute_diagnosis(
     process_steps.append(ProcessStep(
         step="Data Loading",
         status="completed",
-        detail=f"Loaded manifest, {len(sensor_rows)} sensor rows, {len(alarm_rows)} alarm rows, SOP and maintenance records.",
+        detail=(f"Loaded manifest, {len(sensor_rows)} sensor rows, {len(alarm_rows)} alarm rows, SOP and maintenance records."
+                if manifest.get("alarm_source_available", True) else
+                f"Loaded manifest and {len(sensor_rows)} sensor rows. Alarm export unavailable."),
     ))
+
+    window = manifest["incident_window"]
+    start = datetime.fromisoformat(window["start"])
+    end = datetime.fromisoformat(window["end"])
+
+    def in_window(row: dict) -> bool:
+        return start <= datetime.fromisoformat(row["timestamp"]) <= end
+
+    sensor_rows = [row for row in sensor_rows if in_window(row)]
+    alarm_rows = [row for row in alarm_rows if in_window(row)]
 
     # Step 2: Data quality check
     alarm_events = parse_alarms(alarm_rows)
@@ -895,31 +908,46 @@ def _execute_diagnosis(
     process_steps.append(ProcessStep(
         step="Data Validation",
         status="completed",
-        detail=f"Sensor rows: {data_quality.sensor_rows}, Alarms: {data_quality.alarm_events}, "
+        detail=f"Sensor rows: {data_quality.sensor_rows}, Alarms: {data_quality.alarm_events if data_quality.alarm_source_available else 'unavailable'}, "
                f"SOP sections: {data_quality.sop_sections}, Maintenance records: {data_quality.maintenance_records}."
                + (f" Warnings: {'; '.join(data_quality.warnings)}" if data_quality.warnings else ""),
     ))
 
     # Step 3: Signal anomaly detection
-    sensor_results = analyze_sensor_data(sensor_rows)
-    anomaly_count = len(sensor_results.get("anomalies", []))
+    thresholds = manifest.get("thresholds")
+    if thresholds is None and manifest.get("mapping_profile"):
+        # Imported evidence is always interpreted using its own mapping snapshot.
+        thresholds = {
+            field: {"low": point["low"], "high": point["high"]}
+            if point.get("low") is not None and point.get("high") is not None else None
+            for field, point in manifest["mapping_profile"]["points"].items()
+        }
+    unbounded = {field for field, band in (thresholds or {}).items() if band is None}
+    sensor_results = analyze_sensor_data(sensor_rows, thresholds)
+    anomalies = sensor_results["anomalies"]
+    anomaly_fields = [a["field"] for a in anomalies if a["field"] not in unbounded]
+    correlated_count = sum(not unbounded.intersection(pair["fields"]) for pair in sensor_results["correlated_findings"])
+    signal_detail = (f"Detected {len(anomaly_fields)} anomalies across {len(set(anomaly_fields))} fields. "
+                     f"Correlated findings: {correlated_count}.")
+    if unbounded:
+        signal_detail += f" 未设配方限值点位记录到 {len(anomalies) - len(anomaly_fields)} 段实测变化。"
     process_steps.append(ProcessStep(
         step="Signal Anomaly Detection",
         status="completed",
-        detail=f"Detected {anomaly_count} anomalies across {len(set(a['field'] for a in sensor_results.get('anomalies', [])))} fields. "
-               f"Correlated findings: {len(sensor_results.get('correlated_findings', []))}.",
+        detail=signal_detail,
     ))
 
     # Step 4: Alarm correlation
     process_steps.append(ProcessStep(
         step="Alarm Correlation",
-        status="completed",
-        detail=f"Parsed {len(alarm_events)} alarm events. Alarm codes: {', '.join(sorted(set(e['alarm_code'] for e in alarm_events)))}.",
+        status="completed" if data_quality.alarm_source_available else "skipped",
+        detail=(f"Parsed {len(alarm_events)} alarm events. Alarm codes: {', '.join(sorted(set(e['alarm_code'] for e in alarm_events)))}."
+                if data_quality.alarm_source_available else "报警原件未提供。"),
     ))
 
     # Step 5: SOP and maintenance retrieval
-    alarm_codes = [e["alarm_code"] for e in alarm_events]
-    anomaly_fields = [a["field"] for a in sensor_results.get("anomalies", [])]
+    supporting_alarms = [e for e in alarm_events if e["status"] != "recovered"] if manifest.get("mapping_profile") else alarm_events
+    alarm_codes = [e["alarm_code"] for e in supporting_alarms]
     sop_source_name = manifest.get("files", {}).get("sop", "sop")
     retrieval = retrieve_relevant(sop_text, maintenance_text, alarm_codes, anomaly_fields, sop_source_name)
     process_steps.append(ProcessStep(
@@ -930,8 +958,10 @@ def _execute_diagnosis(
 
     # Step 6: Root cause ranking
     fault_modes = _load_fault_modes()
-    evidence_list = _build_evidence(alarm_events, sensor_results, retrieval)
-    all_candidates = _build_root_causes(sensor_results, alarm_events, retrieval, evidence_list, manifest, fault_modes)
+    evidence_list, timeline, threshold_sides = _build_evidence_and_timeline(
+        alarm_events, sensor_results, retrieval, manifest["files"], unbounded)
+    all_candidates, directional_conflicts = _build_root_causes(
+        threshold_sides, supporting_alarms, retrieval, evidence_list, manifest, fault_modes, unbounded)
     (
         diagnosis_status,
         primary_root_cause,
@@ -939,7 +969,7 @@ def _execute_diagnosis(
         downstream_effects,
         missing_evidence,
         conflicting_evidence,
-    ) = _assess_diagnosis(all_candidates, data_quality, manifest)
+    ) = _assess_diagnosis(all_candidates, data_quality, manifest, directional_conflicts, unbounded, fault_modes)
     causal_candidates = [item for item in all_candidates if item.diagnostic_role != "quality_effect"]
     if primary_root_cause:
         causal_candidates = [primary_root_cause] + [
@@ -951,7 +981,7 @@ def _execute_diagnosis(
         reason=(
             "; ".join(conflicting_evidence or missing_evidence)
             if conflicting_evidence or missing_evidence
-            else f"Primary candidate has {primary_root_cause.confidence:.0%} confidence with sufficient evidence."
+            else f"Primary candidate has an evidence match score of {primary_root_cause.evidence_match_score:g}/100."
             if primary_root_cause
             else "No equipment root cause candidate was supported."
         ),
@@ -989,6 +1019,8 @@ def _execute_diagnosis(
         diagnosis_status,
         missing_evidence,
         conflicting_evidence,
+        evidence=evidence_list,
+        threshold_sides=threshold_sides,
     )
     process_steps.append(ProcessStep(
         step="Action Planning",
@@ -997,7 +1029,6 @@ def _execute_diagnosis(
     ))
 
     # Step 8: Report generation
-    timeline = _build_timeline(alarm_events, sensor_results, evidence_list)
     work_order = _build_work_order(all_candidates, actions, manifest)
     evidence_links = _build_evidence_links(all_candidates, evidence_list)
     value_estimates = _build_value_estimates(all_candidates, manifest, diagnosis_status)
@@ -1053,12 +1084,15 @@ def _execute_diagnosis(
         postmortem = "Insufficient data to determine root cause."
 
     limitations = [
-        "This diagnosis is generated from synthetic demo data.",
+        ("Diagnosis uses the imported line data and mapping snapshot." if manifest.get("mapping_profile")
+         else "Interpret this diagnosis within the supplied case data and incident window."),
         "Real equipment actions require factory safety procedures and engineer confirmation.",
         "Configured value estimates are scenario calculations, not validated production results.",
     ]
 
     return Diagnosis(
+        reference_comparison=manifest.get("reference_comparison"),
+        material_trace=manifest.get("material_trace"),
         case_id=case_id,
         diagnosis_status=diagnosis_status,
         incident_summary=incident_summary,

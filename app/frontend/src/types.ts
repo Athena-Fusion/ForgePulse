@@ -9,6 +9,7 @@ export interface TimelineEvent {
 export interface Evidence {
   id: string;
   source: string;
+  source_ref?: string | null;
   summary: string;
   timestamp?: string;
   field?: string;
@@ -32,6 +33,7 @@ export interface RootCauseCandidate {
   title: string;
   title_zh?: string;
   confidence: number;
+  evidence_match_score?: number;
   priority: "low" | "medium" | "high";
   evidence_ids: string[];
   rationale: string;
@@ -74,7 +76,8 @@ export interface AgentDecision {
 
 export interface DataQualityReport {
   sensor_rows: number;
-  alarm_events: number;
+  alarm_events: number | null;
+  alarm_source_available?: boolean;
   sop_sections: number;
   maintenance_records: number;
   missing_fields: string[];
@@ -114,6 +117,9 @@ export interface AgentReasoning {
 }
 
 export interface Diagnosis {
+  reference_comparison?: import("./lib/pilot").ReferenceComparison | null;
+  material_trace?: import("./lib/pilot").MaterialTrace | null;
+  mapping_profile?: import("./lib/pilot").Profile | null;
   case_id: string;
   diagnosis_status: DiagnosisStatus;
   incident_summary: string;
@@ -139,6 +145,7 @@ export interface Diagnosis {
 }
 
 export interface CaseMeta {
+  rehearsal?: boolean;
   case_id: string;
   title: string;
   title_zh?: string;

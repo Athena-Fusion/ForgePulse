@@ -7,7 +7,7 @@ from urllib import error, request
 
 from pydantic import BaseModel, Field, ValidationError
 
-from forgepulse_api.schemas import AgentReasoning, CandidateNote, Diagnosis
+from forgepulse_api.schemas import AgentReasoning, Diagnosis
 
 
 class NarrativeEnhancement(BaseModel):
@@ -70,7 +70,7 @@ class OpenAICompatibleModelProvider:
                     "role": "system",
                     "content": (
                         "You improve the clarity of an industrial diagnosis summary. "
-                        "Do not change diagnosis status, root causes, actions, confidence, or safety boundaries. "
+                        "Do not change diagnosis status, root causes, actions, evidence match points, or safety boundaries. "
                         "Return JSON with summary and referenced_evidence_ids. "
                         "Only use evidence IDs provided by the user."
                     ),
@@ -173,7 +173,7 @@ class OpenAICompatibleModelProvider:
                         "You are ForgePulse, an industrial maintenance diagnosis review agent. "
                         "Review the diagnosis a deterministic evidence engine produced. "
                         "You are advisory: do NOT change diagnosis status, root-cause candidates, "
-                        "confidence, scores, or actions. Only refine rationale wording, flag "
+                        "rule-based evidence match scores or actions. Only refine rationale wording, flag "
                         "uncertainties, and reaffirm safety. "
                         "Only use evidence ids from allowed_evidence_ids and candidate_id values "
                         "from root_cause_candidates. Return JSON with keys: review_summary, "
@@ -192,7 +192,7 @@ class OpenAICompatibleModelProvider:
                                 {
                                     "candidate_id": primary.candidate_id,
                                     "title": primary.title,
-                                    "confidence": primary.confidence,
+                                    "evidence_match_score_out_of_100": primary.evidence_match_score,
                                     "rationale": primary.rationale,
                                 }
                                 if primary
@@ -202,7 +202,7 @@ class OpenAICompatibleModelProvider:
                                 {
                                     "candidate_id": item.candidate_id,
                                     "title": item.title,
-                                    "confidence": item.confidence,
+                                    "evidence_match_score_out_of_100": item.evidence_match_score,
                                     "rationale": item.rationale,
                                     "why_ranked": item.why_ranked,
                                 }
@@ -253,39 +253,26 @@ class OpenAICompatibleModelProvider:
             )
 
         try:
-            notes: list[CandidateNote] = []
-            for note in parsed.get("candidate_notes", []) or []:
-                cid = note.get("candidate_id", "")
-                if cid and cid in candidate_ids:
-                    notes.append(CandidateNote(
-                        candidate_id=cid,
-                        rationale_refined=note.get("rationale_refined", "") or "",
-                        why_ranked_refined=note.get("why_ranked_refined", "") or "",
-                    ))
-            referenced = [i for i in (parsed.get("referenced_evidence_ids", []) or []) if i in set(allowed_evidence_ids)]
             reasoning = AgentReasoning(
                 mode=self.name,
-                review_summary=(parsed.get("review_summary", "") or "").strip(),
-                candidate_notes=notes,
-                uncertainties=[str(u) for u in (parsed.get("uncertainties", []) or []) if str(u).strip()],
-                safety_reaffirmation=(parsed.get("safety_reaffirmation", "") or "").strip(),
-                referenced_evidence_ids=sorted(set(referenced)),
+                review_summary=parsed.get("review_summary", ""),
+                candidate_notes=parsed.get("candidate_notes", []),
+                uncertainties=parsed.get("uncertainties", []),
+                safety_reaffirmation=parsed.get("safety_reaffirmation", ""),
+                referenced_evidence_ids=parsed.get("referenced_evidence_ids", []),
             )
-        except (ValidationError, AttributeError, TypeError) as exc:
+        except (ValidationError, AttributeError, TypeError):
             return AgentReasoning(
-                mode=self.name,
-                review_summary="",
-                warning=f"LLM review output invalid; deterministic diagnosis retained: {exc}",
+                mode=self.name, review_summary="",
+                warning="LLM review output invalid; deterministic diagnosis retained.",
             )
 
-        # If the model referenced forbidden evidence ids, retain valid ones but warn.
-        raw_ids = parsed.get("referenced_evidence_ids", []) or []
-        forbidden = sorted(set(raw_ids) - set(allowed_evidence_ids))
-        if forbidden:
-            reasoning.warning = (
-                "Model referenced unknown evidence ids; those were dropped: "
-                + ", ".join(forbidden)
-            )
+        referenced = set(reasoning.referenced_evidence_ids)
+        unknown = sorted(referenced.difference(allowed_evidence_ids))
+        reasoning.referenced_evidence_ids = sorted(referenced.intersection(allowed_evidence_ids))
+        reasoning.candidate_notes = [note for note in reasoning.candidate_notes if note.candidate_id in candidate_ids]
+        if unknown:
+            reasoning.warning = "Model referenced unknown evidence ids; those were dropped: " + ", ".join(unknown)
         return reasoning
 
 

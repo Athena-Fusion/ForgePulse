@@ -43,7 +43,7 @@ export function DecisionLog({ diagnosis }: { diagnosis: Diagnosis }) {
           <span className="terminal-dot yellow" />
           <span className="terminal-dot green" />
           <span className="terminal-title">agent_decision_trace.log</span>
-          <span className="terminal-status"><span className="pulse-dot" />ACTIVE</span>
+          <span className="terminal-status">已完成</span>
         </div>
         <ol className="decision-list">
           {diagnosis.agent_decisions.map((item, index) => (

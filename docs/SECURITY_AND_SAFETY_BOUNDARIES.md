@@ -9,15 +9,13 @@ The API enforces authentication, rate limiting, and audit logging
 
 - **API key auth**: clients send `X-API-Key: <key>`. Keys are configured via
   `FORGEPULSE_API_KEYS` as comma-separated `<key>:<role>` entries where role is
-  `viewer|engineer|admin`. Unknown or missing key → `401`.
-- **RBAC**: `require_role(...)` dependency gates write-class endpoints by role.
-  All current endpoints are read-only (`viewer` sufficient); the hook exists for
-  future POST endpoints.
+  `viewer|engineer|admin`. Unknown or missing key → `401`. The dashboard prompts for a key on demand and holds it in memory for the current page. Report downloads use the same header. A malformed server key configuration stops startup.
+- **Pilot roles**. A viewer can read diagnoses, source exports, reports and repair history. Engineers and admins can also inspect or import CSV files and append repair records. Enabling the SQLite pilot store requires configured keys, with an explicit loopback-only rehearsal option.
 - **Rate limiting**: in-memory sliding-window token bucket, `FORGEPULSE_RATE_LIMIT`
   requests per key per minute (default 60). Exceeded → `429`. Open mode
   (no keys configured) rate-limits by client IP instead.
 - **Audit log**: every request is appended as a JSON line to
-  `FORGEPULSE_AUDIT_LOG` (default `logs/audit.jsonl`) with timestamp, masked
+  `FORGEPULSE_AUDIT_LOG` (default `logs/audit.jsonl`) with timestamp, hashed
   key id, role, method, path, status, latency, and client IP.
 
 **Open mode**: when `FORGEPULSE_API_KEYS` is unset, the API runs without auth for

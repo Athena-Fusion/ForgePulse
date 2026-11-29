@@ -1,6 +1,7 @@
 # Python
 __pycache__/
 *.py[cod]
+*.egg-info/
 .pytest_cache/
 .venv/
 venv/
@@ -23,3 +24,6 @@ dist/
 reports/generated/
 *.log
 logs/
+
+# Local, self-contained release archives
+/deliverables/*.zip

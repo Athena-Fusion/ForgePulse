@@ -1,6 +1,7 @@
 import type { Diagnosis } from "../types";
+import { hasRecipeLimits } from "./pilot";
 
-export type StationStatus = "normal" | "warning" | "critical";
+export type StationStatus = "unknown" | "normal" | "warning" | "critical";
 
 export interface LineStation {
   id: string;
@@ -43,7 +44,7 @@ const STATION_RULES: StationRule[] = [
     fields: ["dryer_zone_1_temp_c"],
     alarms: ["DRY-110"],
     severity: "warning",
-    abnormalLabel: "温升异常",
+    abnormalLabel: "温度异常",
   },
   {
     id: "dryer2",
@@ -59,7 +60,7 @@ const STATION_RULES: StationRule[] = [
     fields: ["web_tension_n", "drive_current_a"],
     alarms: ["TEN-204", "DRV-410"],
     severity: "critical",
-    abnormalLabel: "阻力偏大",
+    abnormalLabel: "张力或驱动异常",
   },
   { id: "wind", name: "收卷 (Wind)", severity: "warning", abnormalLabel: "正常" },
 ];
@@ -69,7 +70,7 @@ export function computeLineStatus(diagnosis: Diagnosis | null): Record<string, L
   const result: Record<string, LineStation> = {};
   if (!diagnosis) {
     for (const rule of STATION_RULES) {
-      result[rule.id] = { id: rule.id, name: rule.name, status: "normal" };
+      result[rule.id] = { id: rule.id, name: rule.name, status: "unknown" };
     }
     return result;
   }
@@ -81,11 +82,15 @@ export function computeLineStatus(diagnosis: Diagnosis | null): Record<string, L
     diagnosis.evidence.map((e) => e.field).filter(Boolean) as string[],
   );
 
+  const points = diagnosis.mapping_profile?.points;
+  const canJudge = (field: string) => !points || hasRecipeLimits(points[field]);
   for (const rule of STATION_RULES) {
-    const fieldHit = (rule.fields ?? []).some((f) => anomalyFields.has(f));
+    const fieldHit = (rule.fields ?? []).some((f) => canJudge(f) && anomalyFields.has(f));
     const alarmHit = (rule.alarms ?? []).some((a) => alarmCodes.has(a));
     const triggered = fieldHit || alarmHit;
-    let status: StationStatus = "normal";
+    const missing = diagnosis.data_quality?.missing_fields ?? [];
+    const lacksCoverage = !rule.fields || rule.fields.some(field => missing.includes(field) || !canJudge(field));
+    let status: StationStatus = lacksCoverage ? "unknown" : "normal";
     if (triggered) {
       if (rule.severity === "critical-unless-conflict") {
         status = diagnosis.diagnosis_status === "conflicting_evidence" ? "warning" : "critical";

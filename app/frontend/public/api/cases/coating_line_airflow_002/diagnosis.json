@@ -1,4 +1,7 @@
 {
+  "reference_comparison": null,
+  "material_trace": null,
+  "mapping_profile": null,
   "case_id": "coating_line_airflow_002",
   "diagnosis_status": "confirmed",
   "incident_summary": "Fan frequency drop causes dryer temperature drift and coating non-uniformity. Primary root cause: Fan inverter airflow frequency instability. Incident window: 2026-07-15T14:00:00+08:00 to 2026-07-15T14:30:00+08:00.",
@@ -18,7 +21,16 @@
       "detail": "fan_frequency_hz fell below threshold at 41.5.",
       "severity": "major",
       "evidence_ids": [
-        "EV-008"
+        "EV-012"
+      ]
+    },
+    {
+      "timestamp": "2026-07-15T14:10:00+08:00",
+      "title": "fan_frequency_hz reached trough",
+      "detail": "fan_frequency_hz drifted downward to 41.5 (Δ-6.3).",
+      "severity": "major",
+      "evidence_ids": [
+        "EV-013"
       ]
     },
     {
@@ -41,12 +53,29 @@
     },
     {
       "timestamp": "2026-07-15T14:12:00+08:00",
+      "title": "dryer_zone_1_temp_c reached peak",
+      "detail": "dryer_zone_1_temp_c drifted upward to 91.8 (Δ+3.7).",
+      "severity": "major",
+      "evidence_ids": [
+        "EV-007"
+      ]
+    },
+    {
+      "timestamp": "2026-07-15T14:12:00+08:00",
       "title": "dryer_zone_2_temp_c threshold violation",
       "detail": "dryer_zone_2_temp_c exceeded threshold at 96.0.",
       "severity": "major",
       "evidence_ids": [
-        "EV-007",
         "EV-009"
+      ]
+    },
+    {
+      "timestamp": "2026-07-15T14:12:00+08:00",
+      "title": "dryer_zone_2_temp_c reached peak",
+      "detail": "dryer_zone_2_temp_c drifted upward to 96.0 (Δ+7.0).",
+      "severity": "major",
+      "evidence_ids": [
+        "EV-010"
       ]
     },
     {
@@ -55,8 +84,16 @@
       "detail": "thickness_um exceeded threshold at 104.2.",
       "severity": "major",
       "evidence_ids": [
-        "EV-007",
-        "EV-009"
+        "EV-015"
+      ]
+    },
+    {
+      "timestamp": "2026-07-15T14:12:00+08:00",
+      "title": "thickness_um reached peak",
+      "detail": "thickness_um drifted upward to 104.2 (Δ+3.3).",
+      "severity": "major",
+      "evidence_ids": [
+        "EV-016"
       ]
     },
     {
@@ -66,6 +103,42 @@
       "severity": "warning",
       "evidence_ids": [
         "EV-004"
+      ]
+    },
+    {
+      "timestamp": "2026-07-15T14:22:00+08:00",
+      "title": "fan_frequency_hz reached peak",
+      "detail": "fan_frequency_hz drifted upward to 48.0 (Δ+6.5).",
+      "severity": "major",
+      "evidence_ids": [
+        "EV-014"
+      ]
+    },
+    {
+      "timestamp": "2026-07-15T14:26:00+08:00",
+      "title": "dryer_zone_1_temp_c reached trough",
+      "detail": "dryer_zone_1_temp_c drifted downward to 88.0 (Δ-3.8).",
+      "severity": "major",
+      "evidence_ids": [
+        "EV-008"
+      ]
+    },
+    {
+      "timestamp": "2026-07-15T14:26:00+08:00",
+      "title": "dryer_zone_2_temp_c reached trough",
+      "detail": "dryer_zone_2_temp_c drifted downward to 89.0 (Δ-7.0).",
+      "severity": "major",
+      "evidence_ids": [
+        "EV-011"
+      ]
+    },
+    {
+      "timestamp": "2026-07-15T14:26:00+08:00",
+      "title": "thickness_um reached trough",
+      "detail": "thickness_um drifted downward to 100.8 (Δ-3.4).",
+      "severity": "major",
+      "evidence_ids": [
+        "EV-017"
       ]
     },
     {
@@ -91,6 +164,7 @@
     {
       "id": "EV-001",
       "source": "alarms.csv",
+      "source_ref": null,
       "summary": "AIR-305 warning alarm: Fan frequency below normal operating range",
       "timestamp": "2026-07-15T14:04:20+08:00",
       "field": null,
@@ -99,6 +173,7 @@
     {
       "id": "EV-002",
       "source": "alarms.csv",
+      "source_ref": null,
       "summary": "DRY-122 major alarm: Dryer zone 2 temperature deviation above control band",
       "timestamp": "2026-07-15T14:10:30+08:00",
       "field": null,
@@ -107,6 +182,7 @@
     {
       "id": "EV-003",
       "source": "alarms.csv",
+      "source_ref": null,
       "summary": "DRY-110 warning alarm: Dryer zone 1 temperature approaching upper control limit",
       "timestamp": "2026-07-15T14:10:45+08:00",
       "field": null,
@@ -115,6 +191,7 @@
     {
       "id": "EV-004",
       "source": "alarms.csv",
+      "source_ref": null,
       "summary": "QCS-318 warning alarm: Coating thickness drift detected by inline inspection",
       "timestamp": "2026-07-15T14:20:10+08:00",
       "field": null,
@@ -123,6 +200,7 @@
     {
       "id": "EV-005",
       "source": "alarms.csv",
+      "source_ref": null,
       "summary": "AIR-305 warning alarm: Fan frequency below normal operating range",
       "timestamp": "2026-07-15T14:26:30+08:00",
       "field": null,
@@ -131,6 +209,7 @@
     {
       "id": "EV-006",
       "source": "alarms.csv",
+      "source_ref": null,
       "summary": "DRY-122 major alarm: Dryer zone 2 temperature deviation above control band",
       "timestamp": "2026-07-15T14:28:15+08:00",
       "field": null,
@@ -139,82 +218,173 @@
     {
       "id": "EV-007",
       "source": "sensor_readings.csv",
+      "source_ref": null,
+      "summary": "dryer_zone_1_temp_c sustained upward drift, peak 91.8 (Δ+3.7)",
+      "timestamp": "2026-07-15T14:12:00+08:00",
+      "field": "dryer_zone_1_temp_c",
+      "value": "91.8"
+    },
+    {
+      "id": "EV-008",
+      "source": "sensor_readings.csv",
+      "source_ref": null,
+      "summary": "dryer_zone_1_temp_c sustained downward drift, trough 88.0 (Δ-3.8)",
+      "timestamp": "2026-07-15T14:26:00+08:00",
+      "field": "dryer_zone_1_temp_c",
+      "value": "88.0"
+    },
+    {
+      "id": "EV-009",
+      "source": "sensor_readings.csv",
+      "source_ref": null,
       "summary": "dryer_zone_2_temp_c above threshold at 96.0",
       "timestamp": "2026-07-15T14:12:00+08:00",
       "field": "dryer_zone_2_temp_c",
       "value": "96.0"
     },
     {
-      "id": "EV-008",
+      "id": "EV-010",
       "source": "sensor_readings.csv",
+      "source_ref": null,
+      "summary": "dryer_zone_2_temp_c sustained upward drift, peak 96.0 (Δ+7.0)",
+      "timestamp": "2026-07-15T14:12:00+08:00",
+      "field": "dryer_zone_2_temp_c",
+      "value": "96.0"
+    },
+    {
+      "id": "EV-011",
+      "source": "sensor_readings.csv",
+      "source_ref": null,
+      "summary": "dryer_zone_2_temp_c sustained downward drift, trough 89.0 (Δ-7.0)",
+      "timestamp": "2026-07-15T14:26:00+08:00",
+      "field": "dryer_zone_2_temp_c",
+      "value": "89.0"
+    },
+    {
+      "id": "EV-012",
+      "source": "sensor_readings.csv",
+      "source_ref": null,
       "summary": "fan_frequency_hz below threshold at 41.5",
       "timestamp": "2026-07-15T14:10:00+08:00",
       "field": "fan_frequency_hz",
       "value": "41.5"
     },
     {
-      "id": "EV-009",
+      "id": "EV-013",
       "source": "sensor_readings.csv",
+      "source_ref": null,
+      "summary": "fan_frequency_hz sustained downward drift, trough 41.5 (Δ-6.3)",
+      "timestamp": "2026-07-15T14:10:00+08:00",
+      "field": "fan_frequency_hz",
+      "value": "41.5"
+    },
+    {
+      "id": "EV-014",
+      "source": "sensor_readings.csv",
+      "source_ref": null,
+      "summary": "fan_frequency_hz sustained upward drift, peak 48.0 (Δ+6.5)",
+      "timestamp": "2026-07-15T14:22:00+08:00",
+      "field": "fan_frequency_hz",
+      "value": "48.0"
+    },
+    {
+      "id": "EV-015",
+      "source": "sensor_readings.csv",
+      "source_ref": null,
       "summary": "thickness_um above threshold at 104.2",
       "timestamp": "2026-07-15T14:12:00+08:00",
       "field": "thickness_um",
       "value": "104.2"
     },
     {
-      "id": "EV-010",
+      "id": "EV-016",
+      "source": "sensor_readings.csv",
+      "source_ref": null,
+      "summary": "thickness_um sustained upward drift, peak 104.2 (Δ+3.3)",
+      "timestamp": "2026-07-15T14:12:00+08:00",
+      "field": "thickness_um",
+      "value": "104.2"
+    },
+    {
+      "id": "EV-017",
+      "source": "sensor_readings.csv",
+      "source_ref": null,
+      "summary": "thickness_um sustained downward drift, trough 100.8 (Δ-3.4)",
+      "timestamp": "2026-07-15T14:26:00+08:00",
+      "field": "thickness_um",
+      "value": "100.8"
+    },
+    {
+      "id": "EV-018",
       "source": "sop_airflow_temperature.md",
+      "source_ref": null,
       "summary": "SOP section 'Overview' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
       "value": null
     },
     {
-      "id": "EV-011",
+      "id": "EV-019",
       "source": "sop_airflow_temperature.md",
+      "source_ref": null,
       "summary": "SOP section 'AIR-305 Fan Frequency Below Normal' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
       "value": null
     },
     {
-      "id": "EV-012",
+      "id": "EV-020",
       "source": "sop_airflow_temperature.md",
+      "source_ref": null,
       "summary": "SOP section 'DRY-122 Dryer Zone Temperature Deviation' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
       "value": null
     },
     {
-      "id": "EV-013",
+      "id": "EV-021",
       "source": "sop_airflow_temperature.md",
+      "source_ref": null,
       "summary": "SOP section 'DRY-110 Dryer Zone 1 Temperature Approaching Limit' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
       "value": null
     },
     {
-      "id": "EV-014",
+      "id": "EV-022",
       "source": "sop_airflow_temperature.md",
+      "source_ref": null,
       "summary": "SOP section 'QCS-318 Thickness Drift' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
       "value": null
     },
     {
-      "id": "EV-015",
+      "id": "EV-023",
       "source": "maintenance_records.md",
+      "source_ref": null,
       "summary": "Maintenance record M-2026-057: Line: cell coating line B",
       "timestamp": null,
       "field": null,
       "value": "M-2026-057"
     },
     {
-      "id": "EV-016",
+      "id": "EV-024",
       "source": "maintenance_records.md",
+      "source_ref": null,
       "summary": "Maintenance record M-2026-089: Line: cell coating line A",
       "timestamp": null,
       "field": null,
       "value": "M-2026-089"
+    },
+    {
+      "id": "EV-025",
+      "source": "交班记录",
+      "source_ref": null,
+      "summary": "Fan inverter showed intermittent low-frequency output after a power fluctuation. Zone 1 and zone 2 temperatures drifted slowly. Coating thickness appeared uneven at the 14:20 inspection.",
+      "timestamp": null,
+      "field": null,
+      "value": null
     }
   ],
   "root_cause_candidates": [
@@ -229,14 +399,21 @@
         "EV-005",
         "EV-007",
         "EV-008",
+        "EV-009",
+        "EV-010",
         "EV-011",
         "EV-012",
         "EV-013",
         "EV-014",
-        "EV-015",
-        "EV-016"
+        "EV-025",
+        "EV-019",
+        "EV-020",
+        "EV-021",
+        "EV-022",
+        "EV-023",
+        "EV-024"
       ],
-      "rationale": "Matched alarm codes: AIR-305. Anomalous sensor fields: dryer_zone_2_temp_c, fan_frequency_hz. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
+      "rationale": "Matched alarm codes: AIR-305. Anomalous sensor fields: dryer_zone_1_temp_c, dryer_zone_2_temp_c, fan_frequency_hz. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
       "score_breakdown": {
         "alarm_match": 1.0,
         "sensor_correlation": 1.0,
@@ -248,7 +425,8 @@
       "fault_mode_id": "FM-003",
       "diagnostic_role": "equipment_cause",
       "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 20% evidence.",
-      "missing_evidence": []
+      "missing_evidence": [],
+      "evidence_match_score": 92.0
     },
     {
       "candidate_id": "RC-002",
@@ -261,14 +439,19 @@
         "EV-003",
         "EV-006",
         "EV-007",
+        "EV-008",
+        "EV-009",
+        "EV-010",
         "EV-011",
-        "EV-012",
-        "EV-013",
-        "EV-014",
-        "EV-015",
-        "EV-016"
+        "EV-025",
+        "EV-019",
+        "EV-020",
+        "EV-021",
+        "EV-022",
+        "EV-023",
+        "EV-024"
       ],
-      "rationale": "Matched alarm codes: DRY-110, DRY-122. Anomalous sensor fields: dryer_zone_2_temp_c. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
+      "rationale": "Matched alarm codes: DRY-110, DRY-122. Anomalous sensor fields: dryer_zone_1_temp_c, dryer_zone_2_temp_c. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
       "score_breakdown": {
         "alarm_match": 1.0,
         "sensor_correlation": 1.0,
@@ -280,7 +463,8 @@
       "fault_mode_id": "FM-001",
       "diagnostic_role": "equipment_cause",
       "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 17% evidence.",
-      "missing_evidence": []
+      "missing_evidence": [],
+      "evidence_match_score": 92.0
     }
   ],
   "primary_root_cause": {
@@ -294,14 +478,21 @@
       "EV-005",
       "EV-007",
       "EV-008",
+      "EV-009",
+      "EV-010",
       "EV-011",
       "EV-012",
       "EV-013",
       "EV-014",
-      "EV-015",
-      "EV-016"
+      "EV-025",
+      "EV-019",
+      "EV-020",
+      "EV-021",
+      "EV-022",
+      "EV-023",
+      "EV-024"
     ],
-    "rationale": "Matched alarm codes: AIR-305. Anomalous sensor fields: dryer_zone_2_temp_c, fan_frequency_hz. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
+    "rationale": "Matched alarm codes: AIR-305. Anomalous sensor fields: dryer_zone_1_temp_c, dryer_zone_2_temp_c, fan_frequency_hz. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
     "score_breakdown": {
       "alarm_match": 1.0,
       "sensor_correlation": 1.0,
@@ -313,7 +504,8 @@
     "fault_mode_id": "FM-003",
     "diagnostic_role": "equipment_cause",
     "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 20% evidence.",
-    "missing_evidence": []
+    "missing_evidence": [],
+    "evidence_match_score": 92.0
   },
   "contributing_factors": [],
   "downstream_effects": [
@@ -325,12 +517,15 @@
       "priority": "high",
       "evidence_ids": [
         "EV-004",
-        "EV-009",
-        "EV-012",
-        "EV-013",
-        "EV-014",
         "EV-015",
-        "EV-016"
+        "EV-016",
+        "EV-017",
+        "EV-025",
+        "EV-020",
+        "EV-021",
+        "EV-022",
+        "EV-023",
+        "EV-024"
       ],
       "rationale": "Matched alarm codes: QCS-318. Anomalous sensor fields: thickness_um. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
       "score_breakdown": {
@@ -344,7 +539,8 @@
       "fault_mode_id": "FM-005",
       "diagnostic_role": "quality_effect",
       "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 15% evidence.",
-      "missing_evidence": []
+      "missing_evidence": [],
+      "evidence_match_score": 74.0
     }
   ],
   "business_risks": [
@@ -446,7 +642,7 @@
   },
   "postmortem_summary": "The incident likely originated from Fan inverter airflow frequency instability. No coupled secondary factor was confirmed; downstream effects should be reviewed by the quality team.",
   "limitations": [
-    "This diagnosis is generated from synthetic demo data.",
+    "Interpret this diagnosis within the supplied case data and incident window.",
     "Real equipment actions require factory safety procedures and engineer confirmation.",
     "Configured value estimates are scenario calculations, not validated production results.",
     "Deterministic analysis only – no LLM reasoning applied."
@@ -461,13 +657,13 @@
     {
       "step": "Data Validation",
       "status": "completed",
-      "detail": "Sensor rows: 17, Alarms: 6, SOP sections: 4, Maintenance records: 2.",
+      "detail": "Sensor rows: 16, Alarms: 6, SOP sections: 4, Maintenance records: 2.",
       "duration_ms": null
     },
     {
       "step": "Signal Anomaly Detection",
       "status": "completed",
-      "detail": "Detected 3 anomalies across 3 fields. Correlated findings: 2.",
+      "detail": "Detected 11 anomalies across 4 fields. Correlated findings: 2.",
       "duration_ms": null
     },
     {
@@ -503,7 +699,7 @@
     {
       "step": "Report Generation",
       "status": "completed",
-      "detail": "Generated timeline (9 events), work order, evidence graph (43 links), and value estimates.",
+      "detail": "Generated timeline (17 events), work order, evidence graph (67 links), and value estimates.",
       "duration_ms": null
     }
   ],
@@ -521,7 +717,7 @@
     {
       "state": "assess_evidence",
       "decision": "confirmed",
-      "reason": "Primary candidate has 92% confidence with sufficient evidence."
+      "reason": "Primary candidate has an evidence match score of 92/100."
     }
   ],
   "evidence_links": [
@@ -547,6 +743,16 @@
     },
     {
       "source_id": "RC-001",
+      "target_id": "EV-009",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-001",
+      "target_id": "EV-010",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-001",
       "target_id": "EV-011",
       "relation": "supported_by"
     },
@@ -567,12 +773,37 @@
     },
     {
       "source_id": "RC-001",
-      "target_id": "EV-015",
+      "target_id": "EV-025",
       "relation": "supported_by"
     },
     {
       "source_id": "RC-001",
-      "target_id": "EV-016",
+      "target_id": "EV-019",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-001",
+      "target_id": "EV-020",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-001",
+      "target_id": "EV-021",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-001",
+      "target_id": "EV-022",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-001",
+      "target_id": "EV-023",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-001",
+      "target_id": "EV-024",
       "relation": "supported_by"
     },
     {
@@ -597,32 +828,57 @@
     },
     {
       "source_id": "RC-002",
+      "target_id": "EV-008",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-002",
+      "target_id": "EV-009",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-002",
+      "target_id": "EV-010",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-002",
       "target_id": "EV-011",
       "relation": "supported_by"
     },
     {
       "source_id": "RC-002",
-      "target_id": "EV-012",
+      "target_id": "EV-025",
       "relation": "supported_by"
     },
     {
       "source_id": "RC-002",
-      "target_id": "EV-013",
+      "target_id": "EV-019",
       "relation": "supported_by"
     },
     {
       "source_id": "RC-002",
-      "target_id": "EV-014",
+      "target_id": "EV-020",
       "relation": "supported_by"
     },
     {
       "source_id": "RC-002",
-      "target_id": "EV-015",
+      "target_id": "EV-021",
       "relation": "supported_by"
     },
     {
       "source_id": "RC-002",
-      "target_id": "EV-016",
+      "target_id": "EV-022",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-002",
+      "target_id": "EV-023",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-002",
+      "target_id": "EV-024",
       "relation": "supported_by"
     },
     {
@@ -632,32 +888,47 @@
     },
     {
       "source_id": "RC-003",
-      "target_id": "EV-009",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-003",
-      "target_id": "EV-012",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-003",
-      "target_id": "EV-013",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-003",
-      "target_id": "EV-014",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-003",
       "target_id": "EV-015",
       "relation": "supported_by"
     },
     {
       "source_id": "RC-003",
       "target_id": "EV-016",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-003",
+      "target_id": "EV-017",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-003",
+      "target_id": "EV-025",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-003",
+      "target_id": "EV-020",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-003",
+      "target_id": "EV-021",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-003",
+      "target_id": "EV-022",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-003",
+      "target_id": "EV-023",
+      "relation": "supported_by"
+    },
+    {
+      "source_id": "RC-003",
+      "target_id": "EV-024",
       "relation": "supported_by"
     },
     {
@@ -707,43 +978,89 @@
     },
     {
       "source_id": "EV-010",
-      "target_id": "sop_airflow_temperature.md",
+      "target_id": "sensor_readings.csv",
       "relation": "from_source"
     },
     {
       "source_id": "EV-011",
-      "target_id": "sop_airflow_temperature.md",
+      "target_id": "sensor_readings.csv",
       "relation": "from_source"
     },
     {
       "source_id": "EV-012",
-      "target_id": "sop_airflow_temperature.md",
+      "target_id": "sensor_readings.csv",
       "relation": "from_source"
     },
     {
       "source_id": "EV-013",
-      "target_id": "sop_airflow_temperature.md",
+      "target_id": "sensor_readings.csv",
       "relation": "from_source"
     },
     {
       "source_id": "EV-014",
-      "target_id": "sop_airflow_temperature.md",
+      "target_id": "sensor_readings.csv",
       "relation": "from_source"
     },
     {
       "source_id": "EV-015",
-      "target_id": "maintenance_records.md",
+      "target_id": "sensor_readings.csv",
       "relation": "from_source"
     },
     {
       "source_id": "EV-016",
+      "target_id": "sensor_readings.csv",
+      "relation": "from_source"
+    },
+    {
+      "source_id": "EV-017",
+      "target_id": "sensor_readings.csv",
+      "relation": "from_source"
+    },
+    {
+      "source_id": "EV-018",
+      "target_id": "sop_airflow_temperature.md",
+      "relation": "from_source"
+    },
+    {
+      "source_id": "EV-019",
+      "target_id": "sop_airflow_temperature.md",
+      "relation": "from_source"
+    },
+    {
+      "source_id": "EV-020",
+      "target_id": "sop_airflow_temperature.md",
+      "relation": "from_source"
+    },
+    {
+      "source_id": "EV-021",
+      "target_id": "sop_airflow_temperature.md",
+      "relation": "from_source"
+    },
+    {
+      "source_id": "EV-022",
+      "target_id": "sop_airflow_temperature.md",
+      "relation": "from_source"
+    },
+    {
+      "source_id": "EV-023",
       "target_id": "maintenance_records.md",
+      "relation": "from_source"
+    },
+    {
+      "source_id": "EV-024",
+      "target_id": "maintenance_records.md",
+      "relation": "from_source"
+    },
+    {
+      "source_id": "EV-025",
+      "target_id": "交班记录",
       "relation": "from_source"
     }
   ],
   "data_quality": {
-    "sensor_rows": 17,
+    "sensor_rows": 16,
     "alarm_events": 6,
+    "alarm_source_available": true,
     "sop_sections": 4,
     "maintenance_records": 2,
     "missing_fields": [],

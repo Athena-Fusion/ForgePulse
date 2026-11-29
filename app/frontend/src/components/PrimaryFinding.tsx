@@ -2,6 +2,8 @@ import { AlertTriangle, FileSearch } from "lucide-react";
 import type { Diagnosis } from "../types";
 import { translateEvidenceIssue } from "../lib/labels";
 
+import { MatchScore } from "./Section";
+
 export function PrimaryFinding({ diagnosis }: { diagnosis: Diagnosis }) {
   const primary = diagnosis.primary_root_cause;
   const hasAlerts =
@@ -11,11 +13,11 @@ export function PrimaryFinding({ diagnosis }: { diagnosis: Diagnosis }) {
       {primary && (
         <div className="primary-finding-compact">
           <div>
-            <span>主根因</span>
+            <span>{diagnosis.diagnosis_status === "confirmed" ? "主根因" : "待核验的首位候选"}</span>
             <h4>{primary.title_zh ?? primary.title}</h4>
             <p>{primary.why_ranked}</p>
           </div>
-          <strong>{Math.round(primary.confidence * 100)}%</strong>
+          <MatchScore candidate={primary} />
         </div>
       )}
 

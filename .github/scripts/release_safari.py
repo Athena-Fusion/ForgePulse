@@ -1,0 +1,56 @@
+"""Release acceptance on a remote Mac with native Safari and a disposable pilot store."""
+import json
+from urllib.request import urlopen
+
+from selenium import webdriver
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as ec
+from selenium.webdriver.support.ui import WebDriverWait
+
+
+def main():
+    with webdriver.Safari() as browser:
+        print("Native browser:", browser.capabilities["browserName"], browser.capabilities["browserVersion"], flush=True)
+        browser.set_window_size(1200, 850)
+        wait = WebDriverWait(browser, 20)
+
+        def click(label):
+            locator = (By.XPATH, f"//button[normalize-space(.)='{label}' or @aria-label='{label}']")
+            wait.until(ec.element_to_be_clickable(locator)).click()
+
+        static = "http://127.0.0.1:8765"
+        with urlopen(static + "/api/cases.json") as response:
+            cases = json.load(response)
+        assert len(cases) >= 2
+        browser.get(static + "/?case=" + cases[0]["case_id"])
+        current = (By.CSS_SELECTOR, ".topbar h2")
+        wait.until(ec.text_to_be_present_in_element(current, cases[0]["title_zh"]))
+        target = cases[1]["title_zh"]
+        wait.until(ec.element_to_be_clickable((By.XPATH, f"//button[span[text()='{target}']]"))).click()
+        wait.until(ec.text_to_be_present_in_element(current, target))
+        wait.until(ec.element_to_be_clickable((By.XPATH, "//button[span[text()='导出报告']]")))
+        assert browser.find_element(By.CSS_SELECTOR, ".case-button[aria-current='page'] span").text == target
+        print("Static case selection and report action passed", flush=True)
+
+        browser.get("http://127.0.0.1:8766")
+        click("导入产线数据")
+        click("填入涂布线演练数据")
+        click("读取表头")
+        click("预览映射结果")
+        click("保存映射并导入案例")
+        wait.until(ec.visibility_of_element_located((By.CSS_SELECTOR, ".mapping-snapshot summary")))
+        click("维修记录与相似案例")
+        for label, value in (("处置经过", "复核演练数据"), ("恢复验证或待查事项", "待复查"), ("记录工程师", "Safari 验收")):
+            control = (By.XPATH, f"//label[starts-with(normalize-space(.),'{label}')]//*[self::input or self::textarea]")
+            wait.until(ec.element_to_be_clickable(control)).send_keys(value)
+        click("保存维修结果")
+        wait.until(ec.text_to_be_present_in_element((By.TAG_NAME, "body"), "已保存第 1 版维修记录"))
+        click("返回诊断")
+        wait.until(ec.visibility_of_element_located((By.CSS_SELECTOR, ".mapping-snapshot summary")))
+        click("维修记录与相似案例")
+        wait.until(ec.text_to_be_present_in_element_value((By.XPATH, "//label[contains(.,'记录工程师')]/input"), "Safari 验收"))
+        print("Live import, repair save and reopen passed", flush=True)
+
+
+if __name__ == "__main__":
+    main()

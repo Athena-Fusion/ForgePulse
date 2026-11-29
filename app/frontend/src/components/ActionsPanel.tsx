@@ -6,7 +6,7 @@ import { Section } from "./Section";
 export function ActionsPanel({ diagnosis }: { diagnosis: Diagnosis }) {
   return (
     <Section icon={<ShieldCheck size={16} />} title="处置方案与工单" className="actions-workorder-card">
-      <div className="actions-work-order-scroll-container">
+      <div className="actions-work-order-scroll-container" id="case-work-order" tabIndex={-1}>
         <div className="action-list">
           {diagnosis.recommended_actions.map((item) => (
             <article key={item.action_id}>

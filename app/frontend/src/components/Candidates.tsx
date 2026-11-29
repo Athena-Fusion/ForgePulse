@@ -1,7 +1,7 @@
 import { AlertTriangle, CircleHelp, Wrench } from "lucide-react";
 import type { RootCauseCandidate } from "../types";
 import { ROLE_LABEL, translateEvidenceIssue } from "../lib/labels";
-import { Section, ScoreBar } from "./Section";
+import { Section, ScoreBar, MatchScore } from "./Section";
 import { EvidenceTags } from "./EvidenceTags";
 
 function CandidateCard({
@@ -27,17 +27,17 @@ function CandidateCard({
           <h4>{candidate.title_zh ?? candidate.title}</h4>
           {candidate.title_zh && <small className="english-title">{candidate.title}</small>}
         </div>
-        <strong className="confidence">{Math.round(candidate.confidence * 100)}%</strong>
+        <MatchScore candidate={candidate} />
       </div>
       <p>{candidate.rationale}</p>
       <p className="why-ranked"><CircleHelp size={14} />{candidate.why_ranked}</p>
       {candidate.score_breakdown && (
         <div className="score-grid">
-          <ScoreBar label="报警" value={candidate.score_breakdown.alarm_match} />
-          <ScoreBar label="传感器" value={candidate.score_breakdown.sensor_correlation} />
-          <ScoreBar label="SOP" value={candidate.score_breakdown.sop_match} />
-          <ScoreBar label="维修记录" value={candidate.score_breakdown.maintenance_similarity} />
-          <ScoreBar label="现场描述" value={candidate.score_breakdown.operator_note_match} />
+          <ScoreBar label="报警" weight={30} value={candidate.score_breakdown.alarm_match} />
+          <ScoreBar label="传感器" weight={25} value={candidate.score_breakdown.sensor_correlation} />
+          <ScoreBar label="SOP" weight={20} value={candidate.score_breakdown.sop_match} />
+          <ScoreBar label="维修记录" weight={15} value={candidate.score_breakdown.maintenance_similarity} />
+          <ScoreBar label="现场描述" weight={10} value={candidate.score_breakdown.operator_note_match} />
         </div>
       )}
       <div className="candidate-evidence">
@@ -60,6 +60,10 @@ export function Candidates({
 }) {
   return (
     <Section icon={<Wrench size={16} />} title="根因与伴随因素">
+      <details className="score-guide"><summary>匹配分如何计算</summary>
+        <p>报警占 30 分，传感器占 25 分，SOP 占 20 分，维修记录占 15 分，现场描述占 10 分。分项显示取得的分值和该项满分。</p>
+        <p>证据不足时上限为 49 分，证据冲突时为 59 分。伴随因素和质量影响的上限分别为 82 和 74 分。分数用于比较规则支持度，现场命中概率尚待标定。</p>
+      </details>
       <div className="candidate-list">
         {diagnosis.root_cause_candidates.map((c, i) => (
           <CandidateCard key={c.candidate_id} candidate={c} index={i} onFocus={onFocus} />

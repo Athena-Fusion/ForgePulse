@@ -1,4 +1,5 @@
 import type { DiagnosisStatus, DiagnosticRole } from "../types";
+import { FIELD_LABEL } from "./pilot";
 
 export const STATUS_LABEL: Record<DiagnosisStatus, string> = {
   confirmed: "证据充分",
@@ -38,8 +39,12 @@ export const DECISION_LABEL: Record<string, string> = {
   conflicting_evidence: "停止处置，先核验冲突",
 };
 
+export function labelSignalFields(value: string) {
+  return value.replace(/\b[a-z][a-z0-9]*_[a-z0-9_]+\b/g, field => FIELD_LABEL[field] ?? field);
+}
+
 export function translateEvidenceIssue(value: string) {
-  return value
+  return labelSignalFields(value)
     .replace("critical sensor field:", "关键传感器字段：")
     .replace("primary sensor anomaly:", "主传感器异常证据：")
     .replace("primary alarm:", "主报警证据：")
