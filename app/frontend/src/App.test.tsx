@@ -30,7 +30,7 @@ describe("App", () => {
 
     // Retry triggers the second fetch (success).
     fireEvent.click(screen.getByText("重试"));
-    await screen.findByText(/诊断因果证据网络图/);
+    await screen.findByRole("heading", { name: "根因与证据" });
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
@@ -45,7 +45,7 @@ describe("App", () => {
 
     render(<App />);
     await waitFor(() => {
-      expect(screen.getByText(/诊断因果证据网络图/)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "根因与证据" })).toBeInTheDocument();
     });
     expect(screen.getAllByText("干燥二区温控偏差").length).toBeGreaterThan(0);
   });
@@ -73,7 +73,7 @@ describe("App", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(jsonOk(cases))
       .mockResolvedValueOnce(jsonOk(makeDiagnosis())).mockReturnValueOnce(next);
     render(<App />);
-    await screen.findByText("诊断因果证据网络图");
+    await screen.findByRole("heading", { name: "根因与证据" });
     const selected = screen.getByRole("button", { name: /新案例/ });
     selected.focus();
     fireEvent.click(selected);
@@ -116,7 +116,7 @@ describe("App", () => {
     render(<App />);
     fireEvent.change(await screen.findByLabelText("工作台访问密钥"), { target: { value: "test-access" } });
     fireEvent.click(screen.getByRole("button", { name: "连接工作台" }));
-    await screen.findByText(/诊断因果证据网络图/);
+    await screen.findByRole("heading", { name: "根因与证据" });
     fireEvent.click(screen.getByRole("button", { name: "导出报告" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("报告导出失败");
     const [url, config] = fetchMock.mock.calls[3];

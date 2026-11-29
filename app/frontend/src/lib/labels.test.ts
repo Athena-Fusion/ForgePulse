@@ -37,6 +37,8 @@ describe("labels", () => {
     expect(evidenceSourceLabel("sensor_readings.csv")).toBe("传感器采样");
     expect(lineLabel("cell coating line A")).toBe("涂布线 A");
     expect(stationLabel("dryer section and web tension control")).toBe("干燥段与张力控制");
+    expect(stationLabel("dryer section airflow and temperature control")).toBe("干燥段风量与温控");
+    expect(stationLabel("自定义工位")).toBe("自定义工位");
     expect(
       translateRankingSummary("Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 50%, and operator note 13% evidence."),
     ).toBe("报警 100% · 传感器 100% · SOP 100% · 维修记录 50% · 交班记录 13%");

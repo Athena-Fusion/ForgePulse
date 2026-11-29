@@ -22,7 +22,7 @@ export function EvidenceMap({ diagnosis, onFocus }: {
   }
 
   return (
-    <Section icon={<FileSearch size={16} />} title="诊断因果证据网络图" className="evidence-map-card">
+    <Section icon={<FileSearch size={16} />} title="根因与证据" className="evidence-map-card">
       {candidate ? (
         <>
           <label className="candidate-picker">

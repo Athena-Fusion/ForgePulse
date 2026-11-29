@@ -8,10 +8,10 @@ export function DataQuality({ diagnosis }: { diagnosis: Diagnosis }) {
     <section className="data-quality-card section-block">
       <header className="section-header">
         <BarChart3 size={16} />
-        <h3>数据监测质量 (Data Quality)</h3>
+        <h3>证据完整度</h3>
       </header>
       <div className="section-body">
-        {dq && <p className="quality-completeness">证据完整度 <strong>{percentage(dq.completeness_score)}</strong></p>}
+        {dq && <p className="quality-completeness">整体完整度 <strong>{percentage(dq.completeness_score)}</strong></p>}
         <div className="quality-metrics">
           <div><span>传感器行</span><strong>{dq?.sensor_rows ?? 0}</strong></div>
           <div><span>报警事件</span><strong>{dq?.alarm_source_available === false ? "原件未提供" : dq?.alarm_events ?? "—"}</strong></div>

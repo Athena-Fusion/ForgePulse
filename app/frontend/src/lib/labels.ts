@@ -34,6 +34,10 @@ export const EVIDENCE_SOURCE_LABEL: Record<string, string> = {
   "alarms.csv": "报警记录",
   "sensor_readings.csv": "传感器采样",
   "sop_dryer_tension.md": "干燥与张力 SOP",
+  "sop_airflow_temperature.md": "风量与温控 SOP",
+  "sop_drive_tension.md": "驱动与张力 SOP",
+  "sop_dryer_airflow_verification.md": "干燥段风量核验 SOP",
+  "sop_partial_dryer.md": "干燥段 SOP 节选",
   "maintenance_records.md": "维修记录",
   "operator_note.txt": "交班记录",
   "交班记录": "交班记录",
@@ -46,6 +50,9 @@ export const LINE_LABEL: Record<string, string> = {
 };
 
 export const STATION_LABEL: Record<string, string> = {
+  "dryer section airflow and temperature control": "干燥段风量与温控",
+  "dryer airflow and temperature control": "干燥段风量与温控",
+  "drive system and web tension control": "驱动系统与张力控制",
   "dryer section and web tension control": "干燥段与张力控制",
   "dryer section": "干燥段",
   "coating and QCS": "涂布与 QCS",

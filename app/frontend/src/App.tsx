@@ -10,7 +10,6 @@ import { EvidenceMap } from "./components/EvidenceMap";
 import { Candidates } from "./components/Candidates";
 import { Timeline } from "./components/Timeline";
 import { EvidenceList } from "./components/EvidenceList";
-import { PrimaryFinding } from "./components/PrimaryFinding";
 import { DataQuality } from "./components/DataQuality";
 import { DecisionLog } from "./components/DecisionLog";
 import { ActionsPanel } from "./components/ActionsPanel";
@@ -229,19 +228,6 @@ function CaseDashboard({ diagnosis, apiKey, onUnauthorized }: {
 }) {
   const [openEvidence, setOpenEvidence] = useState<Set<string>>(new Set());
   const [focusedEvidence, setFocusedEvidence] = useState<string | null>(null);
-  const localizedSummary = useMemo(() => {
-    if (diagnosis.diagnosis_status === "insufficient_evidence") {
-      return `现有证据不足以确认根因，需先补采关键数据。`;
-    }
-    if (diagnosis.diagnosis_status === "conflicting_evidence") {
-      return `报警与传感器证据不一致，维修前必须先核验仪表与时间对齐。`;
-    }
-    const primary = diagnosis.primary_root_cause?.title_zh ?? diagnosis.primary_root_cause?.title;
-    return diagnosis.diagnosis_status === "provisional"
-      ? `初步判断为${primary ?? "原因待查"}，仍需核验。`
-      : `当前主根因：${primary ?? "尚未确定"}。`;
-  }, [diagnosis]);
-
   const focusEvidence = useCallback((evidenceId: string) => {
     setFocusedEvidence(evidenceId);
     setOpenEvidence((current) => new Set(current).add(evidenceId));
@@ -263,11 +249,8 @@ function CaseDashboard({ diagnosis, apiKey, onUnauthorized }: {
 
   return (
     <div className="dashboard-body">
-      <div className="dashboard-row-top">
-        <DecisionBanner
-          diagnosis={diagnosis}
-          summary={localizedSummary}
-        />
+      <div className="diagnosis-overview section-block">
+        <DecisionBanner diagnosis={diagnosis} />
         <ProcessMap stations={stations} />
       </div>
 
@@ -288,12 +271,11 @@ function CaseDashboard({ diagnosis, apiKey, onUnauthorized }: {
         </div>
 
         <div className="dashboard-column">
-          <PrimaryFinding diagnosis={diagnosis} />
+          <ActionsPanel diagnosis={diagnosis} />
           <DataQuality diagnosis={diagnosis} />
           {diagnosis.reference_comparison && <ReferenceReview comparison={diagnosis.reference_comparison} offset={diagnosis.mapping_profile?.utc_offset ?? "+00:00"}/>}
           {diagnosis.mapping_profile && <MaterialReview key={"roll-" + diagnosis.case_id} trace={diagnosis.material_trace} offset={diagnosis.mapping_profile.utc_offset}/> }
           {diagnosis.mapping_profile && <MappingSnapshot key={diagnosis.case_id} profile={diagnosis.mapping_profile} apiKey={apiKey} caseId={diagnosis.case_id} onUnauthorized={onUnauthorized}/>}
-          <ActionsPanel diagnosis={diagnosis} />
           <DecisionLog diagnosis={diagnosis} />
         </div>
       </div>

@@ -29,10 +29,10 @@ interface StationRule {
  * not the component. Derived from the original ForgePulse coating-line model.
  */
 const STATION_RULES: StationRule[] = [
-  { id: "unwind", name: "放卷 (Unwind)", severity: "warning", abnormalLabel: "正常" },
+  { id: "unwind", name: "放卷", severity: "warning", abnormalLabel: "正常" },
   {
     id: "coater",
-    name: "涂布/QCS",
+    name: "涂布 / QCS",
     fields: ["thickness_um"],
     alarms: ["QCS-318"],
     severity: "warning",
@@ -40,7 +40,7 @@ const STATION_RULES: StationRule[] = [
   },
   {
     id: "dryer1",
-    name: "干燥一区 (Z1)",
+    name: "干燥一区",
     fields: ["dryer_zone_1_temp_c"],
     alarms: ["DRY-110"],
     severity: "warning",
@@ -48,7 +48,7 @@ const STATION_RULES: StationRule[] = [
   },
   {
     id: "dryer2",
-    name: "干燥二区 (Z2)",
+    name: "干燥二区",
     fields: ["dryer_zone_2_temp_c", "fan_frequency_hz"],
     alarms: ["DRY-122", "AIR-305"],
     severity: "critical-unless-conflict",
@@ -56,13 +56,13 @@ const STATION_RULES: StationRule[] = [
   },
   {
     id: "tension",
-    name: "张力驱动 (Tension)",
+    name: "张力驱动",
     fields: ["web_tension_n", "drive_current_a"],
     alarms: ["TEN-204", "DRV-410"],
     severity: "critical",
     abnormalLabel: "张力或驱动异常",
   },
-  { id: "wind", name: "收卷 (Wind)", severity: "warning", abnormalLabel: "正常" },
+  { id: "wind", name: "收卷", severity: "warning", abnormalLabel: "正常" },
 ];
 
 /** Compute per-station status from a diagnosis's evidence (rule-table driven). */

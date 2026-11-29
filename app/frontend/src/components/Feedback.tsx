@@ -28,10 +28,7 @@ export function Loading({ label }: { label?: string }) {
 export function DashboardSkeleton() {
   return (
     <div className="dashboard-body" aria-hidden="true">
-      <div className="dashboard-row-top">
-        <div className="skeleton skeleton-banner" />
-        <div className="skeleton skeleton-card" />
-      </div>
+      <div className="skeleton skeleton-banner" />
       <div className="dashboard-grid-columns">
         <div className="dashboard-column">
           <div className="skeleton skeleton-card" />
