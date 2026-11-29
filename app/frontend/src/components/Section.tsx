@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Evidence, RootCauseCandidate } from "../types";
 import { percentage } from "../lib/api";
+import { evidenceSourceLabel } from "../lib/labels";
 
 export function Section({
   icon,
@@ -57,7 +58,7 @@ export function EvidenceItem({
       <button className="evidence-toggle" onClick={onToggle} aria-expanded={open}>
         {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         <code>{evidence.id}</code>
-        <span>{evidence.source}</span>
+        <span title={evidence.source}>{evidenceSourceLabel(evidence.source)}</span>
       </button>
       {open && (
         <dl className="evidence-detail">

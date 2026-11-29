@@ -1,6 +1,6 @@
 import { AlertTriangle, FileSearch } from "lucide-react";
 import type { Diagnosis } from "../types";
-import { translateEvidenceIssue } from "../lib/labels";
+import { translateEvidenceIssue, translateRankingSummary } from "../lib/labels";
 
 import { MatchScore } from "./Section";
 
@@ -15,7 +15,7 @@ export function PrimaryFinding({ diagnosis }: { diagnosis: Diagnosis }) {
           <div>
             <span>{diagnosis.diagnosis_status === "confirmed" ? "主根因" : "待核验的首位候选"}</span>
             <h4>{primary.title_zh ?? primary.title}</h4>
-            <p>{primary.why_ranked}</p>
+            <p>{translateRankingSummary(primary.why_ranked)}</p>
           </div>
           <MatchScore candidate={primary} />
         </div>

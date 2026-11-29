@@ -1,6 +1,7 @@
 import { Factory, Inbox, LoaderCircle, Plus } from "lucide-react";
 import type { CaseMeta } from "../types";
 import { EmptyState } from "./Feedback";
+import { lineLabel } from "../lib/labels";
 
 export function Sidebar({
   cases, selectedCase, displayedCase, listPending = false, onSelectCase, onImport,
@@ -46,7 +47,7 @@ export function Sidebar({
                     aria-current={displayedCase === item.case_id ? "page" : undefined}
                     onClick={() => onSelectCase(item.case_id)}>
                     <span>{titles[i]}</span>
-                    <small>{repeated.has(titles[i]) ? item.case_id : item.line}</small>
+                    <small>{repeated.has(titles[i]) ? item.case_id : lineLabel(item.line)}</small>
                     {pending && <LoaderCircle size={15} className="case-pending spin" aria-label="正在打开" />}
                   </button>
                 );

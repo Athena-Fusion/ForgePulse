@@ -1,5 +1,13 @@
 import { describe, it, expect } from "vitest";
-import { translateEvidenceIssue, STATUS_LABEL, DECISION_LABEL } from "./labels";
+import {
+  translateEvidenceIssue,
+  translateRankingSummary,
+  evidenceSourceLabel,
+  lineLabel,
+  stationLabel,
+  STATUS_LABEL,
+  DECISION_LABEL,
+} from "./labels";
 
 describe("labels", () => {
   it("translates known evidence issue prefixes to Chinese", () => {
@@ -23,5 +31,14 @@ describe("labels", () => {
   it("maps decision codes", () => {
     expect(DECISION_LABEL.continue_with_caution).toBe("谨慎继续");
     expect(DECISION_LABEL.conflicting_evidence).toContain("核验冲突");
+  });
+
+  it("keeps visible diagnosis language in Chinese while retaining raw source identity", () => {
+    expect(evidenceSourceLabel("sensor_readings.csv")).toBe("传感器采样");
+    expect(lineLabel("cell coating line A")).toBe("涂布线 A");
+    expect(stationLabel("dryer section and web tension control")).toBe("干燥段与张力控制");
+    expect(
+      translateRankingSummary("Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 50%, and operator note 13% evidence."),
+    ).toBe("报警 100% · 传感器 100% · SOP 100% · 维修记录 50% · 交班记录 13%");
   });
 });

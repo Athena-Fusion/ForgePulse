@@ -3,6 +3,7 @@ import { FileSearch } from "lucide-react";
 import type { Diagnosis } from "../types";
 import { Section } from "./Section";
 import { EvidenceTags } from "./EvidenceTags";
+import { evidenceSourceLabel } from "../lib/labels";
 
 export function EvidenceMap({ diagnosis, onFocus }: {
   diagnosis: Diagnosis;
@@ -37,7 +38,7 @@ export function EvidenceMap({ diagnosis, onFocus }: {
           <dl className="source-evidence">
             {Array.from(groups, ([source, ids]) => (
               <div key={source}>
-                <dt><code>{source}</code></dt>
+                <dt><span className="source-label" title={source}>{evidenceSourceLabel(source)}</span></dt>
                 <dd><EvidenceTags ids={ids} onFocus={onFocus} /></dd>
               </div>
             ))}

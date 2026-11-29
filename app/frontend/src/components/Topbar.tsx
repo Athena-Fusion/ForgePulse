@@ -1,5 +1,6 @@
 import { ClipboardList, Download, RefreshCw } from "lucide-react";
 import type { CaseMeta } from "../types";
+import { lineLabel, stationLabel } from "../lib/labels";
 
 export function Topbar({
   meta,
@@ -27,7 +28,7 @@ export function Topbar({
       <div>
         <h2>{meta?.title_zh || meta?.title || "请选择诊断案例"}</h2>
         {meta && <p className="case-context">
-          {[meta.line, meta.station, meta.rehearsal && "演练数据"].filter(Boolean).join(" / ")}
+          {[lineLabel(meta.line), stationLabel(meta.station), meta.rehearsal && "演练数据"].filter(Boolean).join(" / ")}
           {pendingCaseTitle && <span className="case-switch-note" aria-hidden="true">正在打开「{pendingCaseTitle}」</span>}
         </p>}
       </div>

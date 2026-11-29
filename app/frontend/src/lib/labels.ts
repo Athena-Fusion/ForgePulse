@@ -30,6 +30,27 @@ export const OWNER_LABEL: Record<string, string> = {
   safety_reviewer: "安全复核",
 };
 
+export const EVIDENCE_SOURCE_LABEL: Record<string, string> = {
+  "alarms.csv": "报警记录",
+  "sensor_readings.csv": "传感器采样",
+  "sop_dryer_tension.md": "干燥与张力 SOP",
+  "maintenance_records.md": "维修记录",
+  "operator_note.txt": "交班记录",
+  "交班记录": "交班记录",
+};
+
+export const LINE_LABEL: Record<string, string> = {
+  "cell coating line A": "涂布线 A",
+  "cell coating line B": "涂布线 B",
+  "cell coating line C": "涂布线 C",
+};
+
+export const STATION_LABEL: Record<string, string> = {
+  "dryer section and web tension control": "干燥段与张力控制",
+  "dryer section": "干燥段",
+  "coating and QCS": "涂布与 QCS",
+};
+
 export const DECISION_LABEL: Record<string, string> = {
   continue: "继续",
   continue_with_caution: "谨慎继续",
@@ -41,6 +62,27 @@ export const DECISION_LABEL: Record<string, string> = {
 
 export function labelSignalFields(value: string) {
   return value.replace(/\b[a-z][a-z0-9]*_[a-z0-9_]+\b/g, field => FIELD_LABEL[field] ?? field);
+}
+
+export function evidenceSourceLabel(value: string) {
+  return EVIDENCE_SOURCE_LABEL[value] ?? value;
+}
+
+export function lineLabel(value: string) {
+  return LINE_LABEL[value] ?? value;
+}
+
+export function stationLabel(value: string) {
+  return STATION_LABEL[value] ?? value;
+}
+
+export function translateRankingSummary(value: string) {
+  const match = value.match(
+    /^Ranked from alarm ([\d.]+)%, sensor ([\d.]+)%, SOP ([\d.]+)%, maintenance ([\d.]+)%, and operator note ([\d.]+)% evidence\.?$/,
+  );
+  if (!match) return labelSignalFields(value);
+  const [, alarm, sensor, sop, maintenance, operator] = match;
+  return `报警 ${alarm}% · 传感器 ${sensor}% · SOP ${sop}% · 维修记录 ${maintenance}% · 交班记录 ${operator}%`;
 }
 
 export function translateEvidenceIssue(value: string) {
