@@ -6,8 +6,9 @@ import { makeDiagnosis, makeReasoning } from "../__fixtures__/diagnosis";
 describe("DecisionLog", () => {
   it("renders the agent decision trace", () => {
     render(<DecisionLog diagnosis={makeDiagnosis()} />);
-    expect(screen.getByText("Agent 决策轨迹")).toBeInTheDocument();
-    expect(screen.getByText("agent_decision_trace.log")).toBeInTheDocument();
+    const trace = screen.getByText(/诊断过程/).closest("details");
+    expect(trace).toBeInTheDocument();
+    expect(trace).not.toHaveAttribute("open");
     expect(screen.getByText("证据充分")).toBeInTheDocument();
   });
 

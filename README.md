@@ -10,130 +10,49 @@ pinned: false
 
 # ForgePulse
 
-> 面向新能源电池产线的设备故障诊断 Agent —— 把传感器时序、报警日志、SOP、维修记录整合成可追溯的诊断、处置建议与复盘报告。
+涂布产线历史事故诊断工作台。工程师可以从候选根因追到报警、采样原始行、交班记录和 SOP，再把实际维修结果、复测情况与当时的诊断一起归档。
 
-An industry agent for battery manufacturing equipment diagnosis. Every root cause, action, and work-order suggestion links back to the alarm, sensor anomaly, SOP section, or maintenance record it came from — so an engineer can audit it rather than trust it.
+[在线工作台](https://jiehu-claire-forgepulse.hf.space/) · [静态演示](https://athena-fusion.github.io/ForgePulse/) · [Mac 离线包](https://github.com/Athena-Fusion/ForgePulse/releases/latest)
 
-**Try ForgePulse** · [Live workbench](https://jiehu-claire-forgepulse.hf.space/) · [Static demo](https://athena-fusion.github.io/ForgePulse/) · [Download the Mac offline workbench](https://github.com/Athena-Fusion/ForgePulse/releases/latest)
+## 选择使用方式
 
-## What it does
+| 入口 | 可以做什么 |
+| --- | --- |
+| 在线工作台 | 用 5 个示例案例查看证据、重新诊断和导出报告。公开演示使用离线规则引擎。 |
+| 静态演示 | 浏览同一组案例的预生成结果和报告。 |
+| Apple 芯片 Mac 离线包 | 导入自己的采样、报警和交班记录，复用点位与配方映射，保存维修版本，下载保存时的诊断原文。解压后双击 **启动 ForgePulse.command**。 |
 
-ForgePulse turns scattered shop-floor signals into a read-only diagnosis workflow. It reads evidence, ranks likely root causes by rule-based evidence match scores, recommends actions and work orders, and produces a reviewable report. It is engineer-facing and **never writes back to equipment**.
+先看一个案例时，可以从首位候选展开「评分依据与证据」，点证据编号查看出处。证据匹配分表示规则支持度，现场命中率仍需用独立维修结论检验。[示例报告](app/frontend/public/api/cases/coating_line_airflow_002/report.md) · [数据契约](docs/DATA_CONTRACTS.md)
 
-## Architecture — two layers
+## 厂内使用
 
-- **Deterministic engine (source of truth).** Produces the structured diagnosis: status, root-cause candidates, evidence match points, recommended actions. Evidence-validated and deterministic — identical output across runs.
-- **LLM advisory layer.** Reviews the deterministic output and adds natural-language rationale, uncertainty flags, and a safety reaffirmation. Validated against an evidence-ID whitelist, **never overrides structured fields**, and falls back gracefully when no model is configured.
+离线包自带运行时，案例与维修记录保存在当前用户的资料库。多人部署可配置独立工程师与只读密钥。系统只读取设备数据，维修结果写入工作台。可选的模型复核使用兼容 OpenAI 的接口，保留确定性引擎的排名与处置结果。[启动与迁移](scripts/macos/使用说明.md) · [厂内试点手册](docs/PILOT_DEPLOYMENT_PLAN.md) · [权限与数据边界](docs/SECURITY_AND_SAFETY_BOUNDARIES.md)
 
-Diagnosis stays auditable and reproducible; the LLM only adds a reviewable reasoning trace.
+现场盲评先冻结维修前的输入及系统预测，再由独立工程师复核，记录首位命中、证据不足及人工整理用时。[盲评操作](evaluation/PILOT_BLIND_REVIEW.md) · [公开涂布数据复核](evaluation/PUBLIC_COATING_REVIEW.md) · [市场调研](docs/BUSINESS_VALUE.md)
 
-## Features
+## 开发与验证
 
-- 5 golden industrial cases, including insufficient and conflicting evidence
-- Evidence-linked root-cause ranking with a traceable evidence match score out of 100
-- Optional AI review block when a model is configured
-- API-key auth, RBAC (viewer / engineer / admin), rate limiting, JSONL audit log
-- Single-container deploy — one FastAPI process serves the API and the built frontend
+从仓库根目录运行，使用 Python 3.11 或更新版本和 Node.js 22.12 或更新的兼容版本。
 
-## Tech stack
-
-| Layer | Stack |
-|---|---|
-| Backend | Python · FastAPI · Pydantic v2 · OpenAI-compatible LLM |
-| Frontend | React 19 · TypeScript · Vite |
-| Evaluation | golden cases · counterfactual sensitivity · determinism checks |
-
-## Quick start
-
-### Local development
-
-```bash
-# Backend (API on :8000)
-cd app/backend
-python -m pip install -e ".[dev]"
-python -m uvicorn forgepulse_api.main:app --reload --port 8000
-
-# Frontend (dev server on :5173)
-cd app/frontend
-npm install
-npm run dev
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -e "./app/backend[dev]"
+npm ci --prefix app/frontend
+.venv/bin/python -m uvicorn forgepulse_api.main:app --reload --port 8000
 ```
 
-The frontend dev server expects the API at `http://127.0.0.1:8000` (set via `app/frontend/.env`, see `.env.example`). With no LLM configured it runs in offline mode — fully functional, no API key required.
+在另一个终端的仓库根目录运行 `npm run dev --prefix app/frontend`，打开终端给出的地址。配置项见 [.env.example](.env.example)。
 
-### 涂布线历史事故试点
-
-工程师可在工作台导入传感器与报警 CSV，复用产线、工位及配方映射，核对证据匹配分和中文交班摘录，再归档实际维修结果。后续案例可查阅已确认的同工位或同故障模式记录。工作台可逐条核对采样与报警、与工程师确认的同配方历史参考段比较、追溯事故时段经过的卷料，并检索最新维修结论。[厂内试点手册](docs/PILOT_DEPLOYMENT_PLAN.md) · [盲评验收](evaluation/PILOT_BLIND_REVIEW.md) · [市场与产品调研](docs/BUSINESS_VALUE.md)
-
-### Apple 芯片 Mac 离线交付
-
-解压发行包后，双击 **启动 ForgePulse.command**。工作台自带运行时和前端，数据保存在当前用户的资料库。操作与迁移说明见[本地启动说明](scripts/macos/使用说明.md)。
-
-在 Apple 芯片 Mac 上重新打包时，使用可迁移的 CPython 3.11（python-build-standalone）建立项目虚拟环境，安装后端开发依赖并在 `app/frontend` 完成 `npm ci`。从仓库根目录运行 `.venv/bin/python scripts/package_macos.py`，构建通过后会在 `deliverables` 生成带版本号的 ZIP。
-
-### Docker
-
-```bash
-docker build -t forgepulse .
-docker run --rm -p 7860:7860 \
-  -e FORGEPULSE_MODEL_PROVIDER=openai_compatible \
-  -e FORGEPULSE_MODEL_BASE_URL=https://your-endpoint/v1 \
-  -e FORGEPULSE_MODEL_API_KEY=your-key \
-  -e FORGEPULSE_MODEL_NAME=your-model \
-  -e FORGEPULSE_API_KEYS=demo-key:viewer \
-  forgepulse
-# Open http://localhost:7860 and enter demo-key at the access prompt.
+```sh
+.venv/bin/python -m pytest app/backend/tests -q
+npm test --prefix app/frontend
+.venv/bin/python evaluation/evaluate_cases.py
+.venv/bin/python scripts/export_static_api.py
+npm run build --prefix app/frontend
+npm run smoke --prefix app/frontend
 ```
 
-## Configuration
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `FORGEPULSE_MODEL_PROVIDER` | `offline` | `offline` or `openai_compatible` |
-| `FORGEPULSE_MODEL_BASE_URL` | — | OpenAI-compatible endpoint |
-| `FORGEPULSE_MODEL_API_KEY` | — | LLM credential |
-| `FORGEPULSE_MODEL_NAME` | — | Model to call |
-| `FORGEPULSE_API_KEYS` | — | `key:role` entries; unset = open mode (dev only) |
-| `FORGEPULSE_RATE_LIMIT` | `60` | Per-key requests / minute |
-| `FORGEPULSE_PILOT_DB` | — | SQLite file for private imports, mapping snapshots and repair revisions |
-| `FORGEPULSE_AUDIT_LOG` | `logs/audit.jsonl` | Structured audit log path |
-
-See `.env.example` for the full list. **Open mode (no `FORGEPULSE_API_KEYS`) must not be used in production.**
-
-## Verification
-
-- Backend and frontend regression suites cover diagnosis, private imports, source traceability, repair history and the pilot workbench.
-- `76 / 76` evaluation checks pass (behavioral, integrity, counterfactual, determinism)
-
-```bash
-cd app/backend && python -m pytest              # backend
-cd app/frontend && npm test                     # frontend
-cd evaluation && python evaluate_cases.py       # evaluation
-```
-
-## Project structure
-
-```
-app/backend/forgepulse_api/   FastAPI app, services, security, schemas
-app/frontend/src/             React UI (components, lib, types)
-agent/prompts/                LLM system + diagnosis prompts
-data/samples/                 5 industrial cases
-evaluation/                   golden cases + evaluation harness
-scripts/                      static export, LLM verifier
-docs/                         architecture, security, deployment
-Dockerfile                    single-image deploy (port 7860, non-root)
-```
-
-## Deployment
-
-ForgePulse deploys as a Docker Space on HuggingFace (free CPU tier). The repo-root `Dockerfile` builds the frontend and serves everything from one process on port 7860. Step-by-step: [`docs/HUGGINGFACE_DEPLOY.md`](docs/HUGGINGFACE_DEPLOY.md).
-
-## Safety boundaries
-
-- **Read-only.** ForgePulse diagnoses and recommends; it does not control equipment.
-- **Deterministic first.** Structured conclusions come from the engine, not the LLM. The LLM only reviews.
-- **Auth required for production.** Configure `FORGEPULSE_API_KEYS`; the backend logs a warning in open mode.
-- **Synthetic data.** The 5 cases are demo data. Real plant integration is on-site work, not part of this repo.
+Apple 芯片 Mac 可用可迁移的 CPython 3.11（python-build-standalone）创建上面的虚拟环境，再运行 `.venv/bin/python scripts/package_macos.py` 生成离线包。[容器与 Hugging Face 部署](docs/HUGGINGFACE_DEPLOY.md)
 
 ## License
 

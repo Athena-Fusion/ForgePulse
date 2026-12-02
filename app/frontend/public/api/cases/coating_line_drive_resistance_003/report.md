@@ -1,6 +1,6 @@
 # Diagnosis Report: coating_line_drive_resistance_003
 
-**ForgePulse 版本**：0.4.10
+**ForgePulse 版本**：0.4.11
 **案例来源**：注册样例
 **Diagnosis status:** `confirmed`
 

@@ -81,25 +81,15 @@ def copy_dependencies(target):
 def copy_product(program):
     # All content roots are selected explicitly. Private imports, audit logs and
     # working virtual environments live outside these paths.
-    for name in ("README.md", "Dockerfile", ".dockerignore", ".env.example", "app/backend/pyproject.toml"):
-        copy_file(ROOT / name, program / name)
-    for folder, suffixes in {
-        "app/backend/forgepulse_api": {".py"}, "app/backend/tests": {".py"},
-        "app/frontend/src": {".ts", ".tsx", ".css", ".json"}, "app/frontend/scripts": {".mjs"},
-        "schemas": {".json"}, "agent/prompts": {".md", ".txt"}, "docs": {".md"},
-    }.items():
-        copy_sources(ROOT / folder, program / folder, suffixes)
-    for name in ("package.json", "package-lock.json", "index.html", "tsconfig.json", "vite.config.ts",
-                 "vitest.config.ts", "README.md", ".env.example"):
-        copy_file(FRONTEND / name, program / "app/frontend" / name)
+    copy_sources(ROOT / "app/backend/forgepulse_api", program / "app/backend/forgepulse_api", {".py"})
+    copy_sources(ROOT / "schemas", program / "schemas", {".json"})
+    for name in ("PILOT_DEPLOYMENT_PLAN.md", "BUSINESS_VALUE.md", "DATA_CONTRACTS.md",
+                 "SECURITY_AND_SAFETY_BOUNDARIES.md"):
+        copy_file(ROOT / "docs" / name, program / "docs" / name)
     for name in ("evaluate_pilot.py", "PILOT_BLIND_REVIEW.md", "evaluate_cases.py", "golden_cases.json",
                  "rubric.md", "PUBLIC_COATING_REVIEW.md", "replay_megtec.py", "replay_public_incidents.py"):
         copy_file(ROOT / "evaluation" / name, program / "evaluation" / name)
-    for name in ("export_static_api.py", "generate_sample_reports.py", "case_cli.py", "verify_agent.py"):
-        copy_file(ROOT / "scripts" / name, program / "scripts" / name)
-    copy_file(ROOT / "scripts/package_macos.py", program / "scripts/package_macos.py")
-    for name in ("启动 ForgePulse.command", "使用说明.md", "launch.py"):
-        copy_file(ROOT / "scripts/macos" / name, program / "scripts/macos" / name)
+    copy_file(ROOT / "scripts/case_cli.py", program / "scripts/case_cli.py")
     copy_file(ROOT / "data/fault_modes.json", program / "data/fault_modes.json")
     for folder in EXAMPLES:
         relative = Path("data/samples") / folder

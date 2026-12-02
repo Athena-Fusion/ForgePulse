@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CaseMeta, Diagnosis } from "./types";
-import { AuthenticationRequired, downloadReport, fetchCases, fetchDiagnosis, type PilotAccess } from "./lib/api";
+import { AuthenticationRequired, downloadReport, fetchCases, fetchDiagnosis, USE_STATIC_API, type PilotAccess } from "./lib/api";
 import { computeLineStatus } from "./lib/lineStatus";
 import { Sidebar } from "./components/Sidebar";
 import { Topbar } from "./components/Topbar";
 import { DecisionBanner } from "./components/DecisionBanner";
 import { ProcessMap } from "./components/ProcessMap";
-import { EvidenceMap } from "./components/EvidenceMap";
 import { Candidates } from "./components/Candidates";
 import { Timeline } from "./components/Timeline";
 import { EvidenceList } from "./components/EvidenceList";
@@ -181,7 +180,7 @@ function Workspace({ apiKey, onUnauthorized }: { apiKey: string; onUnauthorized:
           onRepair={pilotAccess !== "off" && selectedCase ? () => setView("repair") : undefined}
           loading={loading}
           canRefresh={!!selectedCase}
-          onRefresh={() => setDiagnosisAttempt(n => n + 1)}
+          onRefresh={USE_STATIC_API ? undefined : () => setDiagnosisAttempt(n => n + 1)}
           canExport={!!diagnosis && !loading}
           exporting={exporting}
           onExport={exportReport}
@@ -258,9 +257,8 @@ function CaseDashboard({ diagnosis, apiKey, onUnauthorized }: {
         profile={diagnosis.mapping_profile} evidence={diagnosis.evidence} onUnauthorized={onUnauthorized}/>}
       <div className="dashboard-grid-columns">
         <div className="dashboard-column">
-          <EvidenceMap diagnosis={diagnosis} onFocus={focusEvidence} />
-          <HandoverEvidence diagnosis={diagnosis} onFocus={focusEvidence}/>
           <Candidates diagnosis={diagnosis} onFocus={focusEvidence} />
+          <HandoverEvidence diagnosis={diagnosis} onFocus={focusEvidence}/>
           <Timeline diagnosis={diagnosis} onFocus={focusEvidence} />
           <EvidenceList
             diagnosis={diagnosis}

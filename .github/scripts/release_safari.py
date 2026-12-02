@@ -30,7 +30,16 @@ def main():
         wait.until(ec.text_to_be_present_in_element(current, target))
         wait.until(ec.element_to_be_clickable((By.XPATH, "//button[span[text()='导出报告']]")))
         assert browser.find_element(By.CSS_SELECTOR, ".case-button[aria-current='page'] span").text == target
-        print("Static case selection and report action passed", flush=True)
+        assert not browser.find_elements(By.XPATH, "//button[normalize-space(.)='重新诊断']")
+        details = wait.until(ec.element_to_be_clickable((By.CSS_SELECTOR, ".candidate-details summary")))
+        details.click()
+        evidence = wait.until(ec.element_to_be_clickable((By.CSS_SELECTOR, ".candidate-details[open] .evidence-tag")))
+        evidence_id = evidence.text.strip()
+        evidence.click()
+        wait.until(ec.visibility_of_element_located((
+            By.CSS_SELECTOR, f"#evidence-{evidence_id} .evidence-toggle[aria-expanded='true']",
+        )))
+        print("Static switching, grouped source evidence, and report action passed", flush=True)
 
         browser.get("http://127.0.0.1:8766")
         click("导入产线数据")

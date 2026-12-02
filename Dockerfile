@@ -36,9 +36,9 @@ RUN pip install --no-cache-dir --upgrade pip && \
 # Copy backend source (case_loader resolves repo root via parents[4] = /home/user/app)
 COPY app/backend/forgepulse_api ./app/backend/forgepulse_api
 
-# Copy data (cases + fault modes) and scripts
-COPY data ./data
-COPY scripts ./scripts
+# Only the registered cases and fault modes are served by the public workbench.
+COPY data/samples ./data/samples
+COPY data/fault_modes.json ./data/fault_modes.json
 
 # Copy built frontend
 COPY --from=frontend-build /build/dist ./app/frontend/dist

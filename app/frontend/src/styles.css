@@ -384,9 +384,8 @@ code {
 
 select, input { font: inherit; }
 .case-picker { display: none; }
-.candidate-picker, .access-panel form { display: grid; gap: 6px; }
-.candidate-picker { color: var(--ink-soft); font-size: 12px; }
-.candidate-picker select, .case-picker, .access-panel input {
+.access-panel form { display: grid; gap: 6px; }
+.case-picker, .access-panel input {
   width: 100%;
   min-width: 0;
   height: 42px;
@@ -443,26 +442,17 @@ select, input { font: inherit; }
 .priority-medium { color: var(--amber); }
 .priority-low { color: var(--green); }
 .candidate-heading h4 { margin: 5px 0 0; font-size: 14px; font-weight: 650; line-height: 1.35; }
-.english-title { display: block; margin-top: 2px; color: var(--ink-faint); font-size: 10px; font-family: var(--font-mono); }
 .confidence { color: var(--signal-ink); text-align: right; font-family: var(--font-mono); font-size: 15px; font-weight: 700; }
 
-.candidate-row > p { margin: 8px 0 0 39px; color: var(--ink-soft); font-size: 12px; line-height: 1.5; }
-.why-ranked {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 6px 0 0 39px;
-  color: var(--ink-mute);
-  font-size: 11px;
-  line-height: 1.45;
-}
-.why-ranked svg { margin-top: 1px; flex: 0 0 auto; color: var(--ink-faint); }
-
+.candidate-details { margin: 8px 0 0 39px; color: var(--ink-soft); font-size: 12px; }
+.candidate-details summary, .decision-trace summary { cursor: pointer; }
+.candidate-details summary { padding: 4px 0; color: var(--signal-ink); }
+.candidate-details p { margin: 8px 0; }
 .score-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px 16px;
-  margin: 10px 0 0 39px;
+  margin: 10px 0 0;
 }
 .score-row {
   display: grid;
@@ -476,14 +466,6 @@ select, input { font: inherit; }
 .score-fill { height: 100%; background: var(--signal); border-radius: 999px; }
 .score-row strong { font-size: 10px; font-family: var(--font-mono); color: var(--ink-soft); text-align: right; }
 
-.candidate-evidence {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 10px 0 0 39px;
-  font-size: 10px;
-  color: var(--ink-mute);
-}
 .evidence-tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .evidence-tag {
   min-height: 26px;
@@ -681,41 +663,7 @@ select, input { font: inherit; }
    Agent decision log (light terminal)
    ========================================================================== */
 
-.agent-terminal-card .section-body { padding: 0; }
-.terminal-header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  background: var(--surface-alt);
-  border-bottom: 1px solid var(--line);
-}
-.terminal-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  display: inline-block;
-  border: 1px solid var(--line-strong);
-}
-.terminal-dot.red { background: #e08a82; }
-.terminal-dot.yellow { background: #e6c178; }
-.terminal-dot.green { background: #8fcfaa; }
-.terminal-title {
-  color: var(--ink-mute);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  margin-left: 6px;
-  flex: 1;
-}
-.terminal-status {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--signal);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-}
+.decision-trace summary { padding: 12px 14px; font-size: 13px; font-weight: 600; }
 .decision-list {
   display: grid;
   gap: 0;
@@ -728,14 +676,13 @@ select, input { font: inherit; }
 }
 .decision-list li {
   display: grid;
-  grid-template-columns: 14px 96px 132px 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr);
   align-items: start;
   gap: 10px;
   padding: 7px 0;
   border-bottom: 1px solid var(--line);
 }
 .decision-list li:last-child { border-bottom: 0; }
-.terminal-prompt { color: var(--signal); font-weight: 700; }
 .decision-list code { color: var(--signal-ink); background: var(--signal-soft); padding: 0 4px; border-radius: 3px; }
 .decision-list .terminal-reason { color: var(--ink-mute); font-size: 10.5px; }
 .decision-list strong { font-weight: 700; font-size: 10.5px; }
@@ -1034,15 +981,12 @@ select, input { font: inherit; }
   .review-band { grid-template-columns: 1fr; }
   .candidate-heading { grid-template-columns: 28px minmax(0, 1fr); }
   .confidence { grid-column: 2; text-align: left; }
-  .candidate-row > p,
-  .why-ranked,
-  .score-grid,
-  .candidate-evidence,
+  .candidate-details,
   .candidate-missing { margin-left: 37px; }
   .score-grid { grid-template-columns: 1fr; }
   .timeline-row { grid-template-columns: auto 1fr; gap: 4px 10px; }
   .timeline-row > div { grid-column: 1 / -1; overflow-wrap: anywhere; }
-  .terminal-reason, .candidate-row, .why-ranked, .evidence-alerts, .review-band { overflow-wrap: anywhere; }
+  .terminal-reason, .candidate-row, .evidence-alerts, .review-band { overflow-wrap: anywhere; }
   .decision-list li { grid-template-columns: 1fr; gap: 2px; }
   .evidence-detail { padding-left: 14px; }
 }

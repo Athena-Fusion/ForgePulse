@@ -1,7 +1,6 @@
 import { AlertTriangle, CheckCircle2, Sparkles } from "lucide-react";
 import type { Diagnosis } from "../types";
 import { DECISION_LABEL } from "../lib/labels";
-import { Section } from "./Section";
 
 function AgentReview({ diagnosis }: { diagnosis: Diagnosis }) {
   const review = diagnosis.agent_reasoning;
@@ -37,18 +36,11 @@ export function DecisionLog({ diagnosis }: { diagnosis: Diagnosis }) {
   return (
     <>
       <AgentReview diagnosis={diagnosis} />
-      <Section icon={<CheckCircle2 size={16} />} title="Agent 决策轨迹" className="agent-terminal-card">
-        <div className="terminal-header">
-          <span className="terminal-dot red" />
-          <span className="terminal-dot yellow" />
-          <span className="terminal-dot green" />
-          <span className="terminal-title">agent_decision_trace.log</span>
-          <span className="terminal-status">已完成</span>
-        </div>
+      {diagnosis.agent_decisions.length > 0 && <details className="decision-trace section-block">
+        <summary>诊断过程（{diagnosis.agent_decisions.length} 步）</summary>
         <ol className="decision-list">
           {diagnosis.agent_decisions.map((item, index) => (
             <li key={`${item.state}-${index}`}>
-              <span className="terminal-prompt">&gt;</span>
               <code>{item.state}</code>
               <strong className={`decision-${item.decision}`}>
                 {DECISION_LABEL[item.decision] ?? item.decision}
@@ -57,7 +49,7 @@ export function DecisionLog({ diagnosis }: { diagnosis: Diagnosis }) {
             </li>
           ))}
         </ol>
-      </Section>
+      </details>}
     </>
   );
 }

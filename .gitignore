@@ -22,6 +22,7 @@ dist/
 
 # Generated artifacts
 reports/generated/
+reports/generated_samples/
 *.log
 logs/
 

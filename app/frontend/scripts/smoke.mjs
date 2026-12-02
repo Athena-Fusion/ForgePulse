@@ -8,8 +8,7 @@ const indexPath = join(distDir, "index.html");
 
 const requiredLabels = [
   "ForgePulse",
-  "Agent \u51b3\u7b56\u8f68\u8ff9",
-  "\u6839\u56e0\u4e0e\u4f34\u968f\u56e0\u7d20",
+  "诊断过程",
   "\u539f\u59cb\u8bc1\u636e",
   "\u5904\u7f6e\u65b9\u6848\u4e0e\u5de5\u5355",
   "\u6839\u56e0\u4e0e\u8bc1\u636e",
