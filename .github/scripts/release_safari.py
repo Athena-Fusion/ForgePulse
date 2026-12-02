@@ -8,7 +8,7 @@ from selenium.webdriver.support import expected_conditions as ec
 from selenium.webdriver.support.ui import WebDriverWait
 
 
-def main():
+def main(live_url):
     with webdriver.Safari() as browser:
         print("Native browser:", browser.capabilities["browserName"], browser.capabilities["browserVersion"], flush=True)
         browser.set_window_size(1200, 850)
@@ -32,7 +32,7 @@ def main():
         assert browser.find_element(By.CSS_SELECTOR, ".case-button[aria-current='page'] span").text == target
         print("Static case selection and report action passed", flush=True)
 
-        browser.get("http://127.0.0.1:8766")
+        browser.get(live_url)
         click("导入产线数据")
         click("填入涂布线演练数据")
         click("读取表头")
@@ -54,5 +54,53 @@ def main():
         print("Live import, repair save, reopen and archived report control passed", flush=True)
 
 
+def verify_public_package():
+    import hashlib
+    import platform
+    import subprocess
+    import tempfile
+    import time
+    from pathlib import Path
+
+    url = "https://github.com/Athena-Fusion/ForgePulse/releases/download/v0.4.10/"
+    filename = "ForgePulse-0.4.10-macOS-arm64.zip"
+    expected = "466498cd8f7492a1279a281989cad06f5c4a3a87512b6938a2abbdc1afbce9c7"
+    with tempfile.TemporaryDirectory() as temp:
+        dest = Path(temp)
+        archive = dest / filename
+        with urlopen(url + "SHA256SUMS.txt", timeout=50) as checksum:
+            assert checksum.read().decode().split() == [expected, filename]
+        with urlopen(url + filename, timeout=90) as response, archive.open("wb") as local:
+            while chunk := response.read(1048576):
+                local.write(chunk)
+        assert archive.stat().st_size == 24550132
+        assert hashlib.sha256(archive.read_bytes()).hexdigest() == expected
+        print("Public GitHub download matched SHA-256 and size:", expected, archive.stat().st_size, flush=True)
+        if platform.machine() != "arm64":
+            print("Runner architecture:", platform.machine(), flush=True)
+            main("http://127.0.0.1:8766")
+            return
+        subprocess.run(["ditto", "-x", "-k", archive, dest], check=True)
+        launcher = dest / "ForgePulse-0.4.10" / "启动 ForgePulse.command"
+        base = "http://127.0.0.1:8767"
+        process = subprocess.Popen([str(launcher), "--data-dir", str(dest / "data"), "--no-browser", "--port", "8767"])
+        try:
+            for _ in range(100):
+                assert process.poll() is None
+                try:
+                    with urlopen(base + "/health", timeout=1) as response:
+                        assert json.load(response)["version"] == "0.4.10"
+                    break
+                except OSError:
+                    time.sleep(.2)
+            else:
+                raise RuntimeError("Published package did not start")
+            main(base)
+            print("Native Safari accepted the freshly downloaded GitHub package", flush=True)
+        finally:
+            process.terminate()
+            process.wait(timeout=20)
+
+
 if __name__ == "__main__":
-    main()
+    verify_public_package()
