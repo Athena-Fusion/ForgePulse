@@ -21,12 +21,56 @@ WEB_DEFECT = re.compile(r"打皱|起皱|褶皱|白点|烘裂|裂纹|划痕|断�
                         + TENSION_PROFILE + r"(?:明显|持续)?(?:偏斜|不均|异常|波动)")
 SURFACE_FINDING = re.compile(r"发现|可见|出现|存在|检出|观察到|仍有")
 SURFACE_INSTRUCTION = re.compile(r"排查|留意|关注|检查|针对|处理|消除")
-SURFACE_CONDITION = re.compile(r"如果|一旦|若|如(?:有|发现|出现|检出)")
+CONDITIONAL = re.compile(r"如果|假如|一旦|若|如(?:有|遇|发现|出现|检出)")
+INSTRUCTION = re.compile(
+    r"预防|防止|避免|(?:请|建议|务必|需要|下班需)(?:先|重点|继续)?"
+    r"(?:检查|排查|核对|记录|观察|确认|关注|留意)|^(?:注意|留意|关注)(?!到)"
+)
+MISSING_MEASUREMENT = re.compile(
+    r"(?:读数|采样|数据|记录)(?:缺失|缺测|未提供|未收到)|(?:无|没有|暂无)(?:有效)?(?:读数|数据|采样)(?:$|可供|可用)"
+    r"|未收到.*(?:记录|数据|原件)$"
+)
+NEGATED_EVENT = re.compile(r"(?:未收到|没收到|未触发|未报出|未上报).*报警|(?:尚未|未能|未|没有)复现")
 ZERO_COUNT = re.compile(r"(?:数(?:量)?)?(?:为|是|[：:])(?:零|0)(?![.\d])")
 SIGNAL_CHANGE = r"(?:持续|仍然|明显|仍|有)?(?:" + OBSERVED.pattern + ")"
 LOW_READING = r"(?:偏低|过低|低于|低过|不足|下降|降低|下滑|跌破|低)"
 HIGH_READING = r"(?:偏高|过高|高于|超过上限|超上限|升高|增高|过载)"
 ROLLER_RESISTANCE = re.compile(r"(?:辊面|辊筒|过辊|滚筒)(?:上|有|出现|明显|存在|严重|检测到)*(?:粘|黏|脏|污染|沾料|油污)|粘辊|机械阻力(?:偏大|过大|增加|增大|升高)")
+
+
+# Keep the original note in evidence. Only affirmative clauses participate in
+# English keyword matching, so a mentioned alarm need not be an observed one.
+_EN_HYPOTHETICAL = re.compile(r"\b(if|unless|might|may|could|possibly|suspect(?:ed)?|unconfirmed)\b", re.I)
+_EN_INSTRUCTION = re.compile(r"^\s*(?:please\s+)?(?:check|inspect|monitor|verify|watch|record|investigate)\b", re.I)
+_EN_NEGATIVE = re.compile(
+    r"\b(?:no|none|never|without|not|normal|stable|unavailable|missing|absent|resolved|cleared|recovered)\b"
+    r"|n['’]t\b", re.I,
+)
+
+
+_EN_CHANGE = re.compile(
+    r"\b(?:alarm(?:s|ed)?|fault|abnormal|unstable|instability|oscillat\w*|fluctuat\w*|"
+    r"deviat\w*|drift\w*|drop(?:ped|s)?|fell|rose|rising|increas\w*|decreas\w*|"
+    r"below|above|outside|exceed\w*|uneven|buildup|overload\w*|low|high|lag\w*)\b", re.I,
+)
+_EN_ABNORMAL_RANGE = re.compile(r"\b(above|below|outside) (?:the )?normal\b", re.I)
+_EN_PERSISTING = re.compile(r"\bnot (?:yet )?(?:stable|normal|recovered|cleared|resolved)\b", re.I)
+_EN_CLAUSE = re.compile(r"\b(?:but|whereas|while)\b|,|\band (?=[\w -]{1,64} (?:rose|fell|dropped|increased|decreased)\b)", re.I)
+
+
+def english_observed_text(note: str) -> str:
+    accepted = []
+    for sentence in re.split(r"(?<=[.!?;])\s*|\n+", note):
+        if sentence.endswith("?") or _EN_HYPOTHETICAL.search(sentence):
+            continue
+        for clause in _EN_CLAUSE.split(sentence):
+            if _EN_INSTRUCTION.search(clause):
+                continue
+            finding = _EN_ABNORMAL_RANGE.sub(r"\1 range", clause)
+            finding = _EN_PERSISTING.sub("unstable", finding)
+            if not _EN_NEGATIVE.search(finding) and _EN_CHANGE.search(finding):
+                accepted.append(clause)
+    return " ".join(accepted)
 
 
 def _low_drive_current_only(clause: str, aliases: list[str]) -> bool:
@@ -37,6 +81,19 @@ def _low_drive_current_only(clause: str, aliases: list[str]) -> bool:
         return False
     later_high = re.match(r"(?:随后|后又|后|再|转而|又)(?:明显|曾)?" + HIGH_READING, clause[low.end():])
     return not (later_high or re.search(reading + HIGH_READING, clause, re.I))
+
+
+def _handover_clauses(note: str):
+    for raw in re.split(r"[，,。；;！!\n]+|(?<=[？?])|但是|但|而且", note):
+        instruction = INSTRUCTION.search(raw)
+        if instruction:
+            # A follow-up instruction about another station must not inherit the finding.
+            prefix = raw[:instruction.start()]
+            conditional = CONDITIONAL.search(prefix) or prefix.lstrip().startswith("如")
+            if not conditional and (OBSERVED.search(prefix) or WEB_DEFECT.search(prefix)):
+                yield prefix
+                raw = raw[instruction.start():]
+        yield raw
 
 
 @dataclass(frozen=True)
@@ -54,7 +111,7 @@ def recognize(note: str, point_aliases: dict[str, list[str]] | None = None) -> l
     vocabulary = sorted(subjects, key=len, reverse=True)
     subject = "|".join(map(re.escape, vocabulary))
     clauses = re.sub(r"(正常|异常|偏高|偏低|波动|平稳|恢复|下降|升高|超限)(?:而|且)?(?=" + subject + ")", r"\1，", note)
-    for raw in re.split(r"[，,。；;！!\n]+|(?<=[？?])|但是|但|而且", clauses):
+    for raw in _handover_clauses(clauses):
         clause = raw.strip()
         if not clause or not re.search(r"[\u3400-\u9fff]", clause):
             continue
@@ -65,16 +122,18 @@ def recognize(note: str, point_aliases: dict[str, list[str]] | None = None) -> l
             modes = tuple(mode for mode in modes if mode != "FM-001")
         surface = WEB_DEFECT.search(clause)
         if (clause.endswith(("?", "？")) or UNCERTAIN.search(clause)
-                or (surface and SURFACE_CONDITION.search(clause[:surface.start()]))):
+                or CONDITIONAL.search(clause) or re.match(r"如(?=" + subject + ")", clause)
+                or MISSING_MEASUREMENT.search(clause)):
             state = "待核验"
+        elif INSTRUCTION.search(clause):
+            state = "操作记录"
         elif PERSISTING.search(clause):
             state = "异常持续"
         elif RECOVERY.search(clause):
             state = "恢复记录"
-        elif NEGATIVE.search(clause) or (surface and ZERO_COUNT.match(clause[surface.end():])):
+        elif NEGATIVE.search(clause) or NEGATED_EVENT.search(clause) or (surface and ZERO_COUNT.match(clause[surface.end():])):
             state = "未见异常"
-        elif surface and (re.search(r"防止|预防|避免", clause[:surface.start()])
-                          or (SURFACE_INSTRUCTION.search(clause) and not SURFACE_FINDING.search(clause))):
+        elif surface and SURFACE_INSTRUCTION.search(clause) and not SURFACE_FINDING.search(clause):
             state = "操作记录"
         elif OBSERVED.search(clause) or surface:
             state = "异常描述"

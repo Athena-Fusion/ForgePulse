@@ -174,7 +174,10 @@ def normalize(incident: Incident):
     known = set(known_alarm_codes())
     for number, row in alarm_rows:
         event = {k: row.get(p.alarm_columns.get(k), "") for k in ALARM_KEYS}
-        t = timestamp(event["timestamp"], p.utc_offset)
+        try:
+            t = timestamp(event["timestamp"], p.utc_offset)
+        except MappingError as exc:
+            raise MappingError(f"报警第 {number} 行：{exc}") from exc
         if not start <= t <= end:
             continue
         code = event["alarm_code"]

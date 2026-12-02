@@ -13,6 +13,7 @@ Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator no
 
 ## Data Quality
 - Sensor rows: 16
+- 已导入采样行中的有效读数：112/112
 - Alarm events: 5
 - SOP sections: 4
 - Maintenance records: 2
@@ -26,7 +27,7 @@ Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator no
 - ✅ **Root Cause Ranking**: Matched 3 candidates from 5 fault modes. Primary: Drive current resistance from roller surface contamination (status: confirmed).
 - ✅ **Evidence Sufficiency Decision**: Decision: confirmed.
 - ✅ **Action Planning**: Generated 7 recommended actions across roles: equipment_engineer, production_supervisor, quality_engineer, safety_reviewer.
-- ✅ **Report Generation**: Generated timeline (14 events), work order, evidence graph (63 links), and value estimates.
+- ✅ **Report Generation**: Generated timeline (14 events), work order, evidence graph (60 links), and value estimates.
 
 ## Event Timeline
 - **2026-08-22T09:04:30+08:00** [warning] Alarm DRV-410: Warning: Drive current above normal operating range (status: active) (EV-001)
@@ -38,8 +39,8 @@ Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator no
 - **2026-08-22T09:18:40+08:00** [warning] Alarm QCS-318: Warning: Coating thickness drift detected by inline inspection (status: active) (EV-003)
 - **2026-08-22T09:20:00+08:00** [major] thickness_um threshold violation: thickness_um exceeded threshold at 105.3. (EV-012)
 - **2026-08-22T09:20:00+08:00** [major] thickness_um reached peak: thickness_um drifted upward to 105.3 (Δ+4.7). (EV-013)
-- **2026-08-22T09:24:10+08:00** [warning] Alarm DRV-410: Warning: Drive current above normal operating range (status: recovered) (EV-004)
-- **2026-08-22T09:26:30+08:00** [major] Alarm TEN-204: Major: Web tension oscillation exceeds warning band (status: recovered) (EV-005)
+- **2026-08-22T09:24:10+08:00** [info] DRV-410 报警已解除: Warning: Drive current above normal operating range (status: recovered) (EV-004)
+- **2026-08-22T09:26:30+08:00** [info] TEN-204 报警已解除: Major: Web tension oscillation exceeds warning band (status: recovered) (EV-005)
 - **2026-08-22T09:28:00+08:00** [major] drive_current_a reached trough: drive_current_a drifted downward to 11.8 (Δ-3.4). (EV-011)
 - **2026-08-22T09:30:00+08:00** [major] web_tension_n reached trough: web_tension_n drifted downward to 120.5 (Δ-17.6). (EV-008)
 - **2026-08-22T09:30:00+08:00** [major] thickness_um reached trough: thickness_um drifted downward to 100.6 (Δ-4.7). (EV-014)
@@ -51,7 +52,7 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 - **Fault Mode**: FM-004
 - **Diagnostic Role**: equipment_cause
 - **Score Breakdown**: alarm=1.00, sensor=1.00, sop=1.00, maint=1.00, note=0.42 → total=0.94
-- **Evidence**: EV-001, EV-002, EV-004, EV-005, EV-006, EV-007, EV-008, EV-009, EV-012, EV-013, EV-014, EV-022, EV-016, EV-017, EV-018, EV-019, EV-020, EV-021
+- **Evidence**: EV-001, EV-002, EV-006, EV-007, EV-008, EV-009, EV-012, EV-013, EV-014, EV-022, EV-016, EV-017, EV-018, EV-019, EV-020, EV-021
 - **Rationale**: Matched alarm codes: DRV-410, TEN-204. Anomalous sensor fields: drive_current_a, thickness_um, web_tension_n. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.
 - **Why Ranked**: Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 42% evidence.
 
@@ -60,7 +61,7 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 - **Fault Mode**: FM-002
 - **Diagnostic Role**: coupled_secondary_factor
 - **Score Breakdown**: alarm=1.00, sensor=1.00, sop=1.00, maint=1.00, note=0.14 → total=0.82
-- **Evidence**: EV-002, EV-005, EV-006, EV-007, EV-008, EV-022, EV-016, EV-017, EV-018, EV-019, EV-020, EV-021
+- **Evidence**: EV-002, EV-006, EV-007, EV-008, EV-022, EV-016, EV-017, EV-018, EV-019, EV-020, EV-021
 - **Rationale**: Matched alarm codes: TEN-204. Anomalous sensor fields: web_tension_n. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.
 - **Why Ranked**: Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 14% evidence.
 
@@ -74,8 +75,8 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 - **EV-001** (alarms.csv at 2026-08-22T09:04:30+08:00): DRV-410 warning alarm: Drive current above normal operating range = DRV-410
 - **EV-002** (alarms.csv at 2026-08-22T09:08:20+08:00): TEN-204 major alarm: Web tension oscillation exceeds warning band = TEN-204
 - **EV-003** (alarms.csv at 2026-08-22T09:18:40+08:00): QCS-318 warning alarm: Coating thickness drift detected by inline inspection = QCS-318
-- **EV-004** (alarms.csv at 2026-08-22T09:24:10+08:00): DRV-410 warning alarm: Drive current above normal operating range = DRV-410
-- **EV-005** (alarms.csv at 2026-08-22T09:26:30+08:00): TEN-204 major alarm: Web tension oscillation exceeds warning band = TEN-204
+- **EV-004** (alarms.csv at 2026-08-22T09:24:10+08:00): DRV-410 报警已解除: Drive current above normal operating range = DRV-410
+- **EV-005** (alarms.csv at 2026-08-22T09:26:30+08:00): TEN-204 报警已解除: Web tension oscillation exceeds warning band = TEN-204
 - **EV-006** (sensor_readings.csv at 2026-08-22T09:12:00+08:00): web_tension_n above threshold at 138.1 [web_tension_n] = 138.1
 - **EV-007** (sensor_readings.csv at 2026-08-22T09:12:00+08:00): web_tension_n sustained upward drift, peak 138.1 (Δ+17.3) [web_tension_n] = 138.1
 - **EV-008** (sensor_readings.csv at 2026-08-22T09:30:00+08:00): web_tension_n sustained downward drift, trough 120.5 (Δ-17.6) [web_tension_n] = 120.5
@@ -97,8 +98,6 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 ## Evidence Graph
 - RC-001 --[supported_by]--> EV-001
 - RC-001 --[supported_by]--> EV-002
-- RC-001 --[supported_by]--> EV-004
-- RC-001 --[supported_by]--> EV-005
 - RC-001 --[supported_by]--> EV-006
 - RC-001 --[supported_by]--> EV-007
 - RC-001 --[supported_by]--> EV-008
@@ -114,7 +113,6 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 - RC-001 --[supported_by]--> EV-020
 - RC-001 --[supported_by]--> EV-021
 - RC-002 --[supported_by]--> EV-002
-- RC-002 --[supported_by]--> EV-005
 - RC-002 --[supported_by]--> EV-006
 - RC-002 --[supported_by]--> EV-007
 - RC-002 --[supported_by]--> EV-008

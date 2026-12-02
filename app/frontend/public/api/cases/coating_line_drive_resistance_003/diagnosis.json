@@ -89,18 +89,18 @@
     },
     {
       "timestamp": "2026-08-22T09:24:10+08:00",
-      "title": "Alarm DRV-410",
+      "title": "DRV-410 报警已解除",
       "detail": "Warning: Drive current above normal operating range (status: recovered)",
-      "severity": "warning",
+      "severity": "info",
       "evidence_ids": [
         "EV-004"
       ]
     },
     {
       "timestamp": "2026-08-22T09:26:30+08:00",
-      "title": "Alarm TEN-204",
+      "title": "TEN-204 报警已解除",
       "detail": "Major: Web tension oscillation exceeds warning band (status: recovered)",
-      "severity": "major",
+      "severity": "info",
       "evidence_ids": [
         "EV-005"
       ]
@@ -138,6 +138,7 @@
       "id": "EV-001",
       "source": "alarms.csv",
       "source_ref": null,
+      "alarm_status": "active",
       "summary": "DRV-410 warning alarm: Drive current above normal operating range",
       "timestamp": "2026-08-22T09:04:30+08:00",
       "field": null,
@@ -147,6 +148,7 @@
       "id": "EV-002",
       "source": "alarms.csv",
       "source_ref": null,
+      "alarm_status": "active",
       "summary": "TEN-204 major alarm: Web tension oscillation exceeds warning band",
       "timestamp": "2026-08-22T09:08:20+08:00",
       "field": null,
@@ -156,6 +158,7 @@
       "id": "EV-003",
       "source": "alarms.csv",
       "source_ref": null,
+      "alarm_status": "active",
       "summary": "QCS-318 warning alarm: Coating thickness drift detected by inline inspection",
       "timestamp": "2026-08-22T09:18:40+08:00",
       "field": null,
@@ -165,7 +168,8 @@
       "id": "EV-004",
       "source": "alarms.csv",
       "source_ref": null,
-      "summary": "DRV-410 warning alarm: Drive current above normal operating range",
+      "alarm_status": "recovered",
+      "summary": "DRV-410 报警已解除: Drive current above normal operating range",
       "timestamp": "2026-08-22T09:24:10+08:00",
       "field": null,
       "value": "DRV-410"
@@ -174,7 +178,8 @@
       "id": "EV-005",
       "source": "alarms.csv",
       "source_ref": null,
-      "summary": "TEN-204 major alarm: Web tension oscillation exceeds warning band",
+      "alarm_status": "recovered",
+      "summary": "TEN-204 报警已解除: Web tension oscillation exceeds warning band",
       "timestamp": "2026-08-22T09:26:30+08:00",
       "field": null,
       "value": "TEN-204"
@@ -183,6 +188,7 @@
       "id": "EV-006",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "web_tension_n above threshold at 138.1",
       "timestamp": "2026-08-22T09:12:00+08:00",
       "field": "web_tension_n",
@@ -192,6 +198,7 @@
       "id": "EV-007",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "web_tension_n sustained upward drift, peak 138.1 (Δ+17.3)",
       "timestamp": "2026-08-22T09:12:00+08:00",
       "field": "web_tension_n",
@@ -201,6 +208,7 @@
       "id": "EV-008",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "web_tension_n sustained downward drift, trough 120.5 (Δ-17.6)",
       "timestamp": "2026-08-22T09:30:00+08:00",
       "field": "web_tension_n",
@@ -210,6 +218,7 @@
       "id": "EV-009",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "drive_current_a above threshold at 15.2",
       "timestamp": "2026-08-22T09:12:00+08:00",
       "field": "drive_current_a",
@@ -219,6 +228,7 @@
       "id": "EV-010",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "drive_current_a sustained upward drift, peak 15.2 (Δ+3.3)",
       "timestamp": "2026-08-22T09:12:00+08:00",
       "field": "drive_current_a",
@@ -228,6 +238,7 @@
       "id": "EV-011",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "drive_current_a sustained downward drift, trough 11.8 (Δ-3.4)",
       "timestamp": "2026-08-22T09:28:00+08:00",
       "field": "drive_current_a",
@@ -237,6 +248,7 @@
       "id": "EV-012",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "thickness_um above threshold at 105.3",
       "timestamp": "2026-08-22T09:20:00+08:00",
       "field": "thickness_um",
@@ -246,6 +258,7 @@
       "id": "EV-013",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "thickness_um sustained upward drift, peak 105.3 (Δ+4.7)",
       "timestamp": "2026-08-22T09:20:00+08:00",
       "field": "thickness_um",
@@ -255,6 +268,7 @@
       "id": "EV-014",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "thickness_um sustained downward drift, trough 100.6 (Δ-4.7)",
       "timestamp": "2026-08-22T09:30:00+08:00",
       "field": "thickness_um",
@@ -264,6 +278,7 @@
       "id": "EV-015",
       "source": "sop_drive_tension.md",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "SOP section 'Overview' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -273,6 +288,7 @@
       "id": "EV-016",
       "source": "sop_drive_tension.md",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "SOP section 'DRV-410 Drive Current Above Normal Range' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -282,6 +298,7 @@
       "id": "EV-017",
       "source": "sop_drive_tension.md",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "SOP section 'TEN-204 Web Tension Oscillation' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -291,6 +308,7 @@
       "id": "EV-018",
       "source": "sop_drive_tension.md",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "SOP section 'QCS-318 Thickness Drift' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -300,6 +318,7 @@
       "id": "EV-019",
       "source": "sop_drive_tension.md",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "SOP section 'Roller Contamination Response' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -309,6 +328,7 @@
       "id": "EV-020",
       "source": "maintenance_records.md",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "Maintenance record M-2026-103: Line: cell coating line A",
       "timestamp": null,
       "field": null,
@@ -318,6 +338,7 @@
       "id": "EV-021",
       "source": "maintenance_records.md",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "Maintenance record M-2026-078: Line: cell coating line C",
       "timestamp": null,
       "field": null,
@@ -327,6 +348,7 @@
       "id": "EV-022",
       "source": "交班记录",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "Drive current began rising steadily around 09:04. Web tension became unstable shortly after. Visual inspection of roller surfaces suggested coating material buildup. Thickness started drifting at 09:18.",
       "timestamp": null,
       "field": null,
@@ -343,8 +365,6 @@
       "evidence_ids": [
         "EV-001",
         "EV-002",
-        "EV-004",
-        "EV-005",
         "EV-006",
         "EV-007",
         "EV-008",
@@ -383,7 +403,6 @@
       "priority": "high",
       "evidence_ids": [
         "EV-002",
-        "EV-005",
         "EV-006",
         "EV-007",
         "EV-008",
@@ -420,8 +439,6 @@
     "evidence_ids": [
       "EV-001",
       "EV-002",
-      "EV-004",
-      "EV-005",
       "EV-006",
       "EV-007",
       "EV-008",
@@ -461,7 +478,6 @@
       "priority": "high",
       "evidence_ids": [
         "EV-002",
-        "EV-005",
         "EV-006",
         "EV-007",
         "EV-008",
@@ -682,7 +698,7 @@
     {
       "step": "Report Generation",
       "status": "completed",
-      "detail": "Generated timeline (14 events), work order, evidence graph (63 links), and value estimates.",
+      "detail": "Generated timeline (14 events), work order, evidence graph (60 links), and value estimates.",
       "duration_ms": null
     }
   ],
@@ -712,16 +728,6 @@
     {
       "source_id": "RC-001",
       "target_id": "EV-002",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-001",
-      "target_id": "EV-004",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-001",
-      "target_id": "EV-005",
       "relation": "supported_by"
     },
     {
@@ -797,11 +803,6 @@
     {
       "source_id": "RC-002",
       "target_id": "EV-002",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-002",
-      "target_id": "EV-005",
       "relation": "supported_by"
     },
     {
@@ -1022,6 +1023,15 @@
   ],
   "data_quality": {
     "sensor_rows": 16,
+    "sensor_value_counts": {
+      "dryer_zone_1_temp_c": 16,
+      "dryer_zone_2_temp_c": 16,
+      "web_tension_n": 16,
+      "line_speed_m_min": 16,
+      "fan_frequency_hz": 16,
+      "drive_current_a": 16,
+      "thickness_um": 16
+    },
     "alarm_events": 5,
     "alarm_source_available": true,
     "sop_sections": 4,

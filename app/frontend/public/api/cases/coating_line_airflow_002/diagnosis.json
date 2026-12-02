@@ -143,18 +143,18 @@
     },
     {
       "timestamp": "2026-07-15T14:26:30+08:00",
-      "title": "Alarm AIR-305",
+      "title": "AIR-305 报警已解除",
       "detail": "Warning: Fan frequency below normal operating range (status: recovered)",
-      "severity": "warning",
+      "severity": "info",
       "evidence_ids": [
         "EV-005"
       ]
     },
     {
       "timestamp": "2026-07-15T14:28:15+08:00",
-      "title": "Alarm DRY-122",
+      "title": "DRY-122 报警已解除",
       "detail": "Major: Dryer zone 2 temperature deviation above control band (status: recovered)",
-      "severity": "major",
+      "severity": "info",
       "evidence_ids": [
         "EV-006"
       ]
@@ -165,6 +165,7 @@
       "id": "EV-001",
       "source": "alarms.csv",
       "source_ref": null,
+      "alarm_status": "active",
       "summary": "AIR-305 warning alarm: Fan frequency below normal operating range",
       "timestamp": "2026-07-15T14:04:20+08:00",
       "field": null,
@@ -174,6 +175,7 @@
       "id": "EV-002",
       "source": "alarms.csv",
       "source_ref": null,
+      "alarm_status": "active",
       "summary": "DRY-122 major alarm: Dryer zone 2 temperature deviation above control band",
       "timestamp": "2026-07-15T14:10:30+08:00",
       "field": null,
@@ -183,6 +185,7 @@
       "id": "EV-003",
       "source": "alarms.csv",
       "source_ref": null,
+      "alarm_status": "active",
       "summary": "DRY-110 warning alarm: Dryer zone 1 temperature approaching upper control limit",
       "timestamp": "2026-07-15T14:10:45+08:00",
       "field": null,
@@ -192,6 +195,7 @@
       "id": "EV-004",
       "source": "alarms.csv",
       "source_ref": null,
+      "alarm_status": "active",
       "summary": "QCS-318 warning alarm: Coating thickness drift detected by inline inspection",
       "timestamp": "2026-07-15T14:20:10+08:00",
       "field": null,
@@ -201,7 +205,8 @@
       "id": "EV-005",
       "source": "alarms.csv",
       "source_ref": null,
-      "summary": "AIR-305 warning alarm: Fan frequency below normal operating range",
+      "alarm_status": "recovered",
+      "summary": "AIR-305 报警已解除: Fan frequency below normal operating range",
       "timestamp": "2026-07-15T14:26:30+08:00",
       "field": null,
       "value": "AIR-305"
@@ -210,7 +215,8 @@
       "id": "EV-006",
       "source": "alarms.csv",
       "source_ref": null,
-      "summary": "DRY-122 major alarm: Dryer zone 2 temperature deviation above control band",
+      "alarm_status": "recovered",
+      "summary": "DRY-122 报警已解除: Dryer zone 2 temperature deviation above control band",
       "timestamp": "2026-07-15T14:28:15+08:00",
       "field": null,
       "value": "DRY-122"
@@ -219,6 +225,7 @@
       "id": "EV-007",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "dryer_zone_1_temp_c sustained upward drift, peak 91.8 (Δ+3.7)",
       "timestamp": "2026-07-15T14:12:00+08:00",
       "field": "dryer_zone_1_temp_c",
@@ -228,6 +235,7 @@
       "id": "EV-008",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "dryer_zone_1_temp_c sustained downward drift, trough 88.0 (Δ-3.8)",
       "timestamp": "2026-07-15T14:26:00+08:00",
       "field": "dryer_zone_1_temp_c",
@@ -237,6 +245,7 @@
       "id": "EV-009",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "dryer_zone_2_temp_c above threshold at 96.0",
       "timestamp": "2026-07-15T14:12:00+08:00",
       "field": "dryer_zone_2_temp_c",
@@ -246,6 +255,7 @@
       "id": "EV-010",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "dryer_zone_2_temp_c sustained upward drift, peak 96.0 (Δ+7.0)",
       "timestamp": "2026-07-15T14:12:00+08:00",
       "field": "dryer_zone_2_temp_c",
@@ -255,6 +265,7 @@
       "id": "EV-011",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "dryer_zone_2_temp_c sustained downward drift, trough 89.0 (Δ-7.0)",
       "timestamp": "2026-07-15T14:26:00+08:00",
       "field": "dryer_zone_2_temp_c",
@@ -264,6 +275,7 @@
       "id": "EV-012",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "fan_frequency_hz below threshold at 41.5",
       "timestamp": "2026-07-15T14:10:00+08:00",
       "field": "fan_frequency_hz",
@@ -273,6 +285,7 @@
       "id": "EV-013",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "fan_frequency_hz sustained downward drift, trough 41.5 (Δ-6.3)",
       "timestamp": "2026-07-15T14:10:00+08:00",
       "field": "fan_frequency_hz",
@@ -282,6 +295,7 @@
       "id": "EV-014",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "fan_frequency_hz sustained upward drift, peak 48.0 (Δ+6.5)",
       "timestamp": "2026-07-15T14:22:00+08:00",
       "field": "fan_frequency_hz",
@@ -291,6 +305,7 @@
       "id": "EV-015",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "thickness_um above threshold at 104.2",
       "timestamp": "2026-07-15T14:12:00+08:00",
       "field": "thickness_um",
@@ -300,6 +315,7 @@
       "id": "EV-016",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "thickness_um sustained upward drift, peak 104.2 (Δ+3.3)",
       "timestamp": "2026-07-15T14:12:00+08:00",
       "field": "thickness_um",
@@ -309,6 +325,7 @@
       "id": "EV-017",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "thickness_um sustained downward drift, trough 100.8 (Δ-3.4)",
       "timestamp": "2026-07-15T14:26:00+08:00",
       "field": "thickness_um",
@@ -318,6 +335,7 @@
       "id": "EV-018",
       "source": "sop_airflow_temperature.md",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "SOP section 'Overview' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -327,6 +345,7 @@
       "id": "EV-019",
       "source": "sop_airflow_temperature.md",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "SOP section 'AIR-305 Fan Frequency Below Normal' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -336,6 +355,7 @@
       "id": "EV-020",
       "source": "sop_airflow_temperature.md",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "SOP section 'DRY-122 Dryer Zone Temperature Deviation' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -345,6 +365,7 @@
       "id": "EV-021",
       "source": "sop_airflow_temperature.md",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "SOP section 'DRY-110 Dryer Zone 1 Temperature Approaching Limit' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -354,6 +375,7 @@
       "id": "EV-022",
       "source": "sop_airflow_temperature.md",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "SOP section 'QCS-318 Thickness Drift' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -363,6 +385,7 @@
       "id": "EV-023",
       "source": "maintenance_records.md",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "Maintenance record M-2026-057: Line: cell coating line B",
       "timestamp": null,
       "field": null,
@@ -372,6 +395,7 @@
       "id": "EV-024",
       "source": "maintenance_records.md",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "Maintenance record M-2026-089: Line: cell coating line A",
       "timestamp": null,
       "field": null,
@@ -381,6 +405,7 @@
       "id": "EV-025",
       "source": "交班记录",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "Fan inverter showed intermittent low-frequency output after a power fluctuation. Zone 1 and zone 2 temperatures drifted slowly. Coating thickness appeared uneven at the 14:20 inspection.",
       "timestamp": null,
       "field": null,
@@ -396,7 +421,6 @@
       "priority": "high",
       "evidence_ids": [
         "EV-001",
-        "EV-005",
         "EV-007",
         "EV-008",
         "EV-009",
@@ -437,7 +461,6 @@
       "evidence_ids": [
         "EV-002",
         "EV-003",
-        "EV-006",
         "EV-007",
         "EV-008",
         "EV-009",
@@ -475,7 +498,6 @@
     "priority": "high",
     "evidence_ids": [
       "EV-001",
-      "EV-005",
       "EV-007",
       "EV-008",
       "EV-009",
@@ -699,7 +721,7 @@
     {
       "step": "Report Generation",
       "status": "completed",
-      "detail": "Generated timeline (17 events), work order, evidence graph (67 links), and value estimates.",
+      "detail": "Generated timeline (17 events), work order, evidence graph (65 links), and value estimates.",
       "duration_ms": null
     }
   ],
@@ -724,11 +746,6 @@
     {
       "source_id": "RC-001",
       "target_id": "EV-001",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-001",
-      "target_id": "EV-005",
       "relation": "supported_by"
     },
     {
@@ -814,11 +831,6 @@
     {
       "source_id": "RC-002",
       "target_id": "EV-003",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-002",
-      "target_id": "EV-006",
       "relation": "supported_by"
     },
     {
@@ -1059,6 +1071,15 @@
   ],
   "data_quality": {
     "sensor_rows": 16,
+    "sensor_value_counts": {
+      "dryer_zone_1_temp_c": 16,
+      "dryer_zone_2_temp_c": 16,
+      "web_tension_n": 16,
+      "line_speed_m_min": 16,
+      "fan_frequency_hz": 16,
+      "drive_current_a": 16,
+      "thickness_um": 16
+    },
     "alarm_events": 6,
     "alarm_source_available": true,
     "sop_sections": 4,

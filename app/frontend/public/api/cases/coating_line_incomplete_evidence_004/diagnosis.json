@@ -44,9 +44,9 @@
     },
     {
       "timestamp": "2026-09-05T11:19:10+08:00",
-      "title": "Alarm DRY-122",
+      "title": "DRY-122 报警已解除",
       "detail": "Major: Dryer zone 2 temperature deviation above control band (status: recovered)",
-      "severity": "major",
+      "severity": "info",
       "evidence_ids": [
         "EV-003"
       ]
@@ -57,6 +57,7 @@
       "id": "EV-001",
       "source": "alarms.csv",
       "source_ref": null,
+      "alarm_status": "active",
       "summary": "DRY-122 major alarm: Dryer zone 2 temperature deviation above control band",
       "timestamp": "2026-09-05T11:05:20+08:00",
       "field": null,
@@ -66,6 +67,7 @@
       "id": "EV-002",
       "source": "alarms.csv",
       "source_ref": null,
+      "alarm_status": "active",
       "summary": "QCS-318 warning alarm: Coating thickness approaching upper specification limit",
       "timestamp": "2026-09-05T11:15:40+08:00",
       "field": null,
@@ -75,7 +77,8 @@
       "id": "EV-003",
       "source": "alarms.csv",
       "source_ref": null,
-      "summary": "DRY-122 major alarm: Dryer zone 2 temperature deviation above control band",
+      "alarm_status": "recovered",
+      "summary": "DRY-122 报警已解除: Dryer zone 2 temperature deviation above control band",
       "timestamp": "2026-09-05T11:19:10+08:00",
       "field": null,
       "value": "DRY-122"
@@ -84,6 +87,7 @@
       "id": "EV-004",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "thickness_um above threshold at 104.6",
       "timestamp": "2026-09-05T11:16:00+08:00",
       "field": "thickness_um",
@@ -93,6 +97,7 @@
       "id": "EV-005",
       "source": "sensor_readings.csv",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "thickness_um sustained upward drift, peak 104.6 (Δ+3.6)",
       "timestamp": "2026-09-05T11:16:00+08:00",
       "field": "thickness_um",
@@ -102,6 +107,7 @@
       "id": "EV-006",
       "source": "sop_partial_dryer.md",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "SOP section 'DRY-122 Initial Safety Check' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -111,6 +117,7 @@
       "id": "EV-007",
       "source": "交班记录",
       "source_ref": null,
+      "alarm_status": null,
       "summary": "A dryer deviation alarm appeared after a recipe change, but the zone 2 temperature historian channel was unavailable during the incident.",
       "timestamp": null,
       "field": null,
@@ -122,11 +129,10 @@
       "candidate_id": "RC-001",
       "title": "Dryer zone 2 temperature control loop instability",
       "title_zh": "干燥二区温度控制回路不稳定",
-      "confidence": 0.42,
+      "confidence": 0.41,
       "priority": "medium",
       "evidence_ids": [
         "EV-001",
-        "EV-003",
         "EV-007",
         "EV-006"
       ],
@@ -136,27 +142,26 @@
         "sensor_correlation": 0.0,
         "sop_match": 0.5,
         "maintenance_similarity": 0.0,
-        "operator_note_match": 0.174,
-        "total": 0.417
+        "operator_note_match": 0.087,
+        "total": 0.409
       },
       "fault_mode_id": "FM-001",
       "diagnostic_role": "equipment_cause",
-      "why_ranked": "Ranked from alarm 100%, sensor 0%, SOP 50%, maintenance 0%, and operator note 17% evidence.",
+      "why_ranked": "Ranked from alarm 100%, sensor 0%, SOP 50%, maintenance 0%, and operator note 9% evidence.",
       "missing_evidence": [
         "primary sensor anomaly: dryer_zone_2_temp_c"
       ],
-      "evidence_match_score": 42.0
+      "evidence_match_score": 41.0
     }
   ],
   "primary_root_cause": {
     "candidate_id": "RC-001",
     "title": "Dryer zone 2 temperature control loop instability",
     "title_zh": "干燥二区温度控制回路不稳定",
-    "confidence": 0.42,
+    "confidence": 0.41,
     "priority": "medium",
     "evidence_ids": [
       "EV-001",
-      "EV-003",
       "EV-007",
       "EV-006"
     ],
@@ -166,16 +171,16 @@
       "sensor_correlation": 0.0,
       "sop_match": 0.5,
       "maintenance_similarity": 0.0,
-      "operator_note_match": 0.174,
-      "total": 0.417
+      "operator_note_match": 0.087,
+      "total": 0.409
     },
     "fault_mode_id": "FM-001",
     "diagnostic_role": "equipment_cause",
-    "why_ranked": "Ranked from alarm 100%, sensor 0%, SOP 50%, maintenance 0%, and operator note 17% evidence.",
+    "why_ranked": "Ranked from alarm 100%, sensor 0%, SOP 50%, maintenance 0%, and operator note 9% evidence.",
     "missing_evidence": [
       "primary sensor anomaly: dryer_zone_2_temp_c"
     ],
-    "evidence_match_score": 42.0
+    "evidence_match_score": 41.0
   },
   "contributing_factors": [],
   "downstream_effects": [
@@ -188,8 +193,7 @@
       "evidence_ids": [
         "EV-002",
         "EV-004",
-        "EV-005",
-        "EV-007"
+        "EV-005"
       ],
       "rationale": "Matched alarm codes: QCS-318. Anomalous sensor fields: thickness_um.",
       "score_breakdown": {
@@ -197,12 +201,12 @@
         "sensor_correlation": 1.0,
         "sop_match": 0.0,
         "maintenance_similarity": 0.0,
-        "operator_note_match": 0.05,
-        "total": 0.555
+        "operator_note_match": 0.0,
+        "total": 0.55
       },
       "fault_mode_id": "FM-005",
       "diagnostic_role": "quality_effect",
-      "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 0%, maintenance 0%, and operator note 5% evidence.",
+      "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 0%, maintenance 0%, and operator note 0% evidence.",
       "missing_evidence": [],
       "evidence_match_score": 49.0
     }
@@ -339,7 +343,7 @@
     {
       "step": "Report Generation",
       "status": "completed",
-      "detail": "Generated timeline (5 events), work order, evidence graph (15 links), and value estimates.",
+      "detail": "Generated timeline (5 events), work order, evidence graph (13 links), and value estimates.",
       "duration_ms": null
     }
   ],
@@ -368,11 +372,6 @@
     },
     {
       "source_id": "RC-001",
-      "target_id": "EV-003",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-001",
       "target_id": "EV-007",
       "relation": "supported_by"
     },
@@ -394,11 +393,6 @@
     {
       "source_id": "RC-002",
       "target_id": "EV-005",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-002",
-      "target_id": "EV-007",
       "relation": "supported_by"
     },
     {
@@ -439,6 +433,11 @@
   ],
   "data_quality": {
     "sensor_rows": 6,
+    "sensor_value_counts": {
+      "dryer_zone_2_temp_c": 0,
+      "line_speed_m_min": 6,
+      "thickness_um": 6
+    },
     "alarm_events": 3,
     "alarm_source_available": true,
     "sop_sections": 2,

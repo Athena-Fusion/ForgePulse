@@ -25,7 +25,7 @@ from forgepulse_api.services.case_loader import (
     CaseValidationError,
     load_case_data,
 )
-from forgepulse_api.services.handover import TENSION_PROFILE, recognize
+from forgepulse_api.services.handover import TENSION_PROFILE, english_observed_text, recognize
 from forgepulse_api.services.model_provider import get_model_provider
 from forgepulse_api.services.alarm_parser import parse_alarms
 from forgepulse_api.services.sensor_analyzer import analyze_sensor_data
@@ -68,13 +68,16 @@ def _build_evidence_and_timeline(
     for event in alarm_events:
         code = event["alarm_code"]
         severity = event["severity"]
+        recovered = event["status"] == "recovered"
+        label = "报警已解除" if recovered else f"{severity} alarm"
         evidence = Evidence(
             id=next_id(), source=files["alarms"], timestamp=event["timestamp"], value=code,
-            summary=f"{code} {severity} alarm: {event['message']}",
+            summary=f"{code} {label}: {event['message']}", alarm_status=event["status"],
             source_ref=event.get("source_ref"),
         )
         detail = f"{severity.capitalize()}: {event['message']} (status: {event['status']})"
-        record(evidence, f"Alarm {code}", detail, severity_label(severity))
+        title = f"{code} 报警已解除" if recovered else f"Alarm {code}"
+        record(evidence, title, detail, "info" if recovered else severity_label(severity))
 
     for anomaly in sensor_results.get("anomalies", []):
         field = anomaly["field"]
@@ -270,7 +273,6 @@ def _build_root_causes(
     unbounded: set[str],
 ) -> tuple[list[RootCauseCandidate], list[str]]:
     """Build root cause candidates from fault mode matching + evidence."""
-    ev_id_set = {ev.id for ev in evidence_list}
     alarm_codes = [e["alarm_code"] for e in alarm_events]
     sensor_evidence = [item for item in evidence_list if item.field and item.field not in unbounded]
     operator_note = manifest.get("operator_note", "")
@@ -296,23 +298,15 @@ def _build_root_causes(
     elif operator_note.strip():
         note_id = f"EV-{len(evidence_list) + 1:03d}"
         evidence_list.append(Evidence(id=note_id, source="交班记录", summary=operator_note))
-    triggering_events = {(e["timestamp"], e["alarm_code"]) for e in alarm_events}
+        operator_note = english_observed_text(operator_note)
     # Map helpers
     def ev_ids_for_codes(*codes: str) -> list[str]:
         code_set = set(codes)
         return [
             ev.id
             for ev in evidence_list
-            if ev.value in code_set and ev.id in ev_id_set and (ev.timestamp, ev.value) in triggering_events
+            if ev.alarm_status is not None and ev.alarm_status != "recovered" and ev.value in code_set
         ]
-
-    def ev_ids_for_records(*record_ids: str) -> list[str]:
-        ids = []
-        for ev in evidence_list:
-            for rid in record_ids:
-                if ev.value == rid or rid in (ev.summary or ""):
-                    ids.append(ev.id)
-        return [i for i in ids if i in ev_id_set]
 
     candidates: list[RootCauseCandidate] = []
     directional_conflicts: list[str] = []
@@ -684,10 +678,10 @@ def _build_data_quality(
         *manifest.get("expected_sensor_fields", ["timestamp"]),
         *manifest.get("critical_evidence_fields", []),
     ]))
-    missing = [
-        field for field in required_sensor_fields
-        if not any(row.get(field) not in ("", None) for row in sensor_rows)
-    ]
+    counts = {field: sum(row.get(field) not in ("", None) for row in sensor_rows)
+              for field in required_sensor_fields}
+    missing = [field for field, count in counts.items() if count == 0]
+    measured = {field: count for field, count in counts.items() if field != "timestamp"}
 
     warnings = []
     invalid_fields: list[str] = []
@@ -700,8 +694,10 @@ def _build_data_quality(
         warnings.append("No alarm events in the incident window.")
     if missing:
         warnings.append(f"Missing sensor fields: {', '.join(missing)}")
-    expected_count = max(len(required_sensor_fields), 1)
-    completeness_score = max(0.0, 1.0 - len(missing) / expected_count)
+    expected_count = len(sensor_rows) * len(required_sensor_fields)
+    completeness_score = sum(counts.values()) / expected_count if expected_count else 0.0
+    if not alarm_available:
+        completeness_score -= 0.1
     if not sop_text.strip():
         completeness_score -= 0.1
     if not maintenance_text.strip():
@@ -709,7 +705,7 @@ def _build_data_quality(
     completeness_score = round(max(0.0, min(1.0, completeness_score)), 3)
 
     return DataQualityReport(
-        sensor_rows=len(sensor_rows),
+        sensor_rows=len(sensor_rows), sensor_value_counts=measured,
         alarm_events=len(alarm_events) if alarm_available else None,
         alarm_source_available=alarm_available,
         sop_sections=sop_sections,
@@ -744,7 +740,11 @@ def _assess_diagnosis(
     if primary:
         missing_evidence.extend(primary.missing_evidence)
         mode = next(m for m in fault_modes if m["fault_mode_id"] == primary.fault_mode_id)
-        required_limits.update(unbounded.intersection(mode.get("primary_sensor_fields", [])))
+        primary_fields = mode.get("primary_sensor_fields", [])
+        required_limits.update(unbounded.intersection(primary_fields))
+        for field in primary_fields:
+            if data_quality.sensor_value_counts.get(field) == 1:
+                missing_evidence.append(f"{field} 仅有一个有效读数，需补充前后采样核对变化过程")
     if required_limits:
         missing_evidence.append("请核对配方上下限：" + "、".join(sorted(required_limits)))
 
@@ -946,7 +946,7 @@ def _execute_diagnosis(
     ))
 
     # Step 5: SOP and maintenance retrieval
-    supporting_alarms = [e for e in alarm_events if e["status"] != "recovered"] if manifest.get("mapping_profile") else alarm_events
+    supporting_alarms = [e for e in alarm_events if e["status"] != "recovered"]
     alarm_codes = [e["alarm_code"] for e in supporting_alarms]
     sop_source_name = manifest.get("files", {}).get("sop", "sop")
     retrieval = retrieve_relevant(sop_text, maintenance_text, alarm_codes, anomaly_fields, sop_source_name)

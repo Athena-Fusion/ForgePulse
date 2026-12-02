@@ -97,6 +97,13 @@ def render_markdown_report(diagnosis: Diagnosis, *, origin: str | None = None, r
         dq = diagnosis.data_quality
         lines.append("## Data Quality")
         lines.append(f"- Sensor rows: {dq.sensor_rows}")
+        if dq.sensor_value_counts:
+            actual = sum(dq.sensor_value_counts.values())
+            total = len(dq.sensor_value_counts) * dq.sensor_rows
+            lines.append(f"- 已导入采样行中的有效读数：{actual}/{total}")
+            for field, count in dq.sensor_value_counts.items():
+                if count < dq.sensor_rows:
+                    lines.append(f"  - {field}: {count}/{dq.sensor_rows}")
         lines.append(f"- Alarm events: {dq.alarm_events}" if dq.alarm_source_available else "- 报警原件未提供，窗口内事件数未知。")
         lines.append(f"- SOP sections: {dq.sop_sections}")
         lines.append(f"- Maintenance records: {dq.maintenance_records}")

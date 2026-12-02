@@ -13,6 +13,7 @@ Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator no
 
 ## Data Quality
 - Sensor rows: 11
+- 已导入采样行中的有效读数：77/77
 - Alarm events: 4
 - SOP sections: 3
 - Maintenance records: 2
@@ -26,7 +27,7 @@ Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator no
 - ✅ **Root Cause Ranking**: Matched 3 candidates from 5 fault modes. Primary: Dryer zone 2 temperature control loop instability (status: confirmed).
 - ✅ **Evidence Sufficiency Decision**: Decision: confirmed.
 - ✅ **Action Planning**: Generated 6 recommended actions across roles: equipment_engineer, production_supervisor, quality_engineer, safety_reviewer.
-- ✅ **Report Generation**: Generated timeline (13 events), work order, evidence graph (48 links), and value estimates.
+- ✅ **Report Generation**: Generated timeline (13 events), work order, evidence graph (47 links), and value estimates.
 
 ## Event Timeline
 - **2026-06-10T10:12:30+08:00** [warning] Alarm TEN-204: Warning: Web tension oscillation exceeds warning band (status: active) (EV-001)
@@ -38,7 +39,7 @@ Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator no
 - **2026-06-10T10:22:00+08:00** [major] thickness_um threshold violation: thickness_um exceeded threshold at 106.3. (EV-011)
 - **2026-06-10T10:22:00+08:00** [major] thickness_um reached peak: thickness_um drifted upward to 106.3 (Δ+5.3). (EV-012)
 - **2026-06-10T10:22:40+08:00** [warning] Alarm QCS-318: Warning: Coating thickness drift detected by inline inspection (status: active) (EV-003)
-- **2026-06-10T10:28:20+08:00** [warning] Alarm TEN-204: Warning: Web tension oscillation exceeds warning band (status: recovered) (EV-004)
+- **2026-06-10T10:28:20+08:00** [info] TEN-204 报警已解除: Warning: Web tension oscillation exceeds warning band (status: recovered) (EV-004)
 - **2026-06-10T10:30:00+08:00** [major] dryer_zone_2_temp_c reached trough: dryer_zone_2_temp_c drifted downward to 89.5 (Δ-7.6). (EV-007)
 - **2026-06-10T10:30:00+08:00** [major] web_tension_n reached trough: web_tension_n drifted downward to 121.4 (Δ-17.8). (EV-010)
 - **2026-06-10T10:30:00+08:00** [major] thickness_um reached trough: thickness_um drifted downward to 101.6 (Δ-4.7). (EV-013)
@@ -58,10 +59,10 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 - **Evidence match score**: 82/100 | **Priority**: high
 - **Fault Mode**: FM-002
 - **Diagnostic Role**: coupled_secondary_factor
-- **Score Breakdown**: alarm=1.00, sensor=1.00, sop=1.00, maint=0.50, note=0.21 → total=0.82
-- **Evidence**: EV-001, EV-004, EV-008, EV-009, EV-010, EV-020, EV-016, EV-017, EV-018
+- **Score Breakdown**: alarm=1.00, sensor=1.00, sop=1.00, maint=0.50, note=0.14 → total=0.82
+- **Evidence**: EV-001, EV-008, EV-009, EV-010, EV-020, EV-016, EV-017, EV-018
 - **Rationale**: Matched alarm codes: TEN-204. Anomalous sensor fields: web_tension_n. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.
-- **Why Ranked**: Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 50%, and operator note 21% evidence.
+- **Why Ranked**: Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 50%, and operator note 14% evidence.
 
 ## Contributing Factors
 - **RC-002** Web tension closed-loop response lag (evidence match 82/100)
@@ -73,7 +74,7 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 - **EV-001** (alarms.csv at 2026-06-10T10:12:30+08:00): TEN-204 warning alarm: Web tension oscillation exceeds warning band = TEN-204
 - **EV-002** (alarms.csv at 2026-06-10T10:18:10+08:00): DRY-122 major alarm: Dryer zone 2 temperature deviation above control band = DRY-122
 - **EV-003** (alarms.csv at 2026-06-10T10:22:40+08:00): QCS-318 warning alarm: Coating thickness drift detected by inline inspection = QCS-318
-- **EV-004** (alarms.csv at 2026-06-10T10:28:20+08:00): TEN-204 warning alarm: Web tension oscillation exceeds warning band = TEN-204
+- **EV-004** (alarms.csv at 2026-06-10T10:28:20+08:00): TEN-204 报警已解除: Web tension oscillation exceeds warning band = TEN-204
 - **EV-005** (sensor_readings.csv at 2026-06-10T10:20:00+08:00): dryer_zone_2_temp_c above threshold at 97.1 [dryer_zone_2_temp_c] = 97.1
 - **EV-006** (sensor_readings.csv at 2026-06-10T10:20:00+08:00): dryer_zone_2_temp_c sustained upward drift, peak 97.1 (Δ+7.9) [dryer_zone_2_temp_c] = 97.1
 - **EV-007** (sensor_readings.csv at 2026-06-10T10:30:00+08:00): dryer_zone_2_temp_c sustained downward drift, trough 89.5 (Δ-7.6) [dryer_zone_2_temp_c] = 89.5
@@ -102,7 +103,6 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 - RC-001 --[supported_by]--> EV-018
 - RC-001 --[supported_by]--> EV-019
 - RC-002 --[supported_by]--> EV-001
-- RC-002 --[supported_by]--> EV-004
 - RC-002 --[supported_by]--> EV-008
 - RC-002 --[supported_by]--> EV-009
 - RC-002 --[supported_by]--> EV-010

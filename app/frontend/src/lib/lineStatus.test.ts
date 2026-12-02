@@ -3,7 +3,7 @@ import { computeLineStatus } from "./lineStatus";
 import type { Diagnosis } from "../types";
 import { emptyProfile } from "./pilot";
 
-function diagWith(evidence: { id: string; source: string; field?: string; value?: string }[], status: Diagnosis["diagnosis_status"] = "confirmed"): Diagnosis {
+function diagWith(evidence: { id: string; source: string; field?: string; value?: string; alarm_status?: string }[], status: Diagnosis["diagnosis_status"] = "confirmed"): Diagnosis {
   return {
     case_id: "t",
     diagnosis_status: status,
@@ -49,7 +49,7 @@ describe("computeLineStatus", () => {
   it("marks coater warning on thickness field", () => {
     const stations = computeLineStatus(diagWith([{ id: "EV1", source: "sensor", field: "thickness_um" }]));
     expect(stations.coater.status).toBe("warning");
-    expect(stations.dryer2.status).toBe("normal");
+    expect(stations.dryer2.status).toBe("unknown");
   });
 
   it("marks tension critical on drive current field", () => {
@@ -72,6 +72,29 @@ describe("computeLineStatus", () => {
   it("is rule-driven: alarm TEN-204 hits tension, not coater", () => {
     const stations = computeLineStatus(diagWith([{ id: "EV1", source: "alarm", value: "TEN-204" }]));
     expect(stations.tension.status).toBe("critical");
-    expect(stations.coater.status).toBe("normal");
+    expect(stations.coater.status).toBe("unknown");
+  });
+  it("does not attribute cleared alarms or unrelated values to the station", () => {
+    const d = diagWith([
+      {id:"A1", source:"现场报警", value:"DRY-122", alarm_status:"recovered"},
+      {id:"A2", source:"alarms.csv", value:"AIR-305"},
+      {id:"M1", source:"维修历史", value:"DRY-122"},
+    ]);
+    d.timeline.push({timestamp:"t", title:"Alarm AIR-305", detail:"warning (status: 已解除)", severity:"warning", evidence_ids:["A2"]});
+    expect(computeLineStatus(d).dryer2.status).toBe("unknown");
+    d.evidence.push({id:"A3", source:"现场报警", value:"AIR-305", alarm_status:"active", summary:"风机报警"});
+    expect(computeLineStatus(d).dryer2).toMatchObject({status:"critical", abnormalLabel:"风机异常"});
+  });
+  it("distinguishes a gap from a fully sampled station and retains measured excursions", () => {
+    const d = diagWith([]);
+    d.data_quality = {
+      sensor_rows: 3, sensor_value_counts: {thickness_um: 2, dryer_zone_1_temp_c: 3},
+      alarm_events: 0, sop_sections: 0, maintenance_records: 0, missing_fields: [],
+      warnings: [], invalid_fields: [], completeness_score: 0.5,
+    };
+    expect(computeLineStatus(d).coater.status).toBe("unknown");
+    expect(computeLineStatus(d).dryer1.status).toBe("normal");
+    d.evidence.push({id:"S1", source:"sensor", field:"thickness_um", summary:"超限"});
+    expect(computeLineStatus(d).coater.status).toBe("warning");
   });
 });

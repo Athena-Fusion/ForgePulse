@@ -7,9 +7,9 @@
 Dryer alarm with missing zone temperature evidence. Evidence is insufficient to confirm a root cause. Incident window: 2026-09-05T11:00:00+08:00 to 2026-09-05T11:20:00+08:00.
 
 ## Leading Candidate (Unconfirmed)
-**Dryer zone 2 temperature control loop instability** (evidence match: 42/100)
+**Dryer zone 2 temperature control loop instability** (evidence match: 41/100)
 
-Ranked from alarm 100%, sensor 0%, SOP 50%, maintenance 0%, and operator note 17% evidence.
+Ranked from alarm 100%, sensor 0%, SOP 50%, maintenance 0%, and operator note 9% evidence.
 
 ## Missing Evidence
 - critical sensor field: dryer_zone_2_temp_c
@@ -17,6 +17,8 @@ Ranked from alarm 100%, sensor 0%, SOP 50%, maintenance 0%, and operator note 17
 
 ## Data Quality
 - Sensor rows: 6
+- 已导入采样行中的有效读数：12/18
+  - dryer_zone_2_temp_c: 0/6
 - Alarm events: 3
 - SOP sections: 2
 - Maintenance records: 1
@@ -32,25 +34,25 @@ Ranked from alarm 100%, sensor 0%, SOP 50%, maintenance 0%, and operator note 17
 - ✅ **Root Cause Ranking**: Matched 2 candidates from 5 fault modes. Primary: Dryer zone 2 temperature control loop instability (status: insufficient_evidence).
 - ✅ **Evidence Sufficiency Decision**: Decision: insufficient_evidence. Missing: critical sensor field: dryer_zone_2_temp_c; primary sensor anomaly: dryer_zone_2_temp_c.
 - ✅ **Action Planning**: Generated 5 recommended actions across roles: equipment_engineer, quality_engineer, safety_reviewer.
-- ✅ **Report Generation**: Generated timeline (5 events), work order, evidence graph (15 links), and value estimates.
+- ✅ **Report Generation**: Generated timeline (5 events), work order, evidence graph (13 links), and value estimates.
 
 ## Event Timeline
 - **2026-09-05T11:05:20+08:00** [major] Alarm DRY-122: Major: Dryer zone 2 temperature deviation above control band (status: active) (EV-001)
 - **2026-09-05T11:15:40+08:00** [warning] Alarm QCS-318: Warning: Coating thickness approaching upper specification limit (status: active) (EV-002)
 - **2026-09-05T11:16:00+08:00** [major] thickness_um threshold violation: thickness_um exceeded threshold at 104.6. (EV-004)
 - **2026-09-05T11:16:00+08:00** [major] thickness_um reached peak: thickness_um drifted upward to 104.6 (Δ+3.6). (EV-005)
-- **2026-09-05T11:19:10+08:00** [major] Alarm DRY-122: Major: Dryer zone 2 temperature deviation above control band (status: recovered) (EV-003)
+- **2026-09-05T11:19:10+08:00** [info] DRY-122 报警已解除: Major: Dryer zone 2 temperature deviation above control band (status: recovered) (EV-003)
 
 ## Root Cause Candidates
 Evidence match points (0–100) summarize rule support. Weights: alarms 30, sensors 25, SOP 20, maintenance 15, shift notes 10. Secondary factors are capped at 82 and quality effects at 74. Insufficient or conflicting evidence caps the score at 49 or 59. No field probability calibration has been performed.
 ### RC-001: Dryer zone 2 temperature control loop instability
-- **Evidence match score**: 42/100 | **Priority**: medium
+- **Evidence match score**: 41/100 | **Priority**: medium
 - **Fault Mode**: FM-001
 - **Diagnostic Role**: equipment_cause
-- **Score Breakdown**: alarm=1.00, sensor=0.00, sop=0.50, maint=0.00, note=0.17 → total=0.42
-- **Evidence**: EV-001, EV-003, EV-007, EV-006
+- **Score Breakdown**: alarm=1.00, sensor=0.00, sop=0.50, maint=0.00, note=0.09 → total=0.41
+- **Evidence**: EV-001, EV-007, EV-006
 - **Rationale**: Matched alarm codes: DRY-122. SOP sections provide relevant check procedures.
-- **Why Ranked**: Ranked from alarm 100%, sensor 0%, SOP 50%, maintenance 0%, and operator note 17% evidence.
+- **Why Ranked**: Ranked from alarm 100%, sensor 0%, SOP 50%, maintenance 0%, and operator note 9% evidence.
 - **Missing Evidence**: primary sensor anomaly: dryer_zone_2_temp_c
 
 ## Downstream Effects and Business Risks
@@ -59,7 +61,7 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 ## Evidence
 - **EV-001** (alarms.csv at 2026-09-05T11:05:20+08:00): DRY-122 major alarm: Dryer zone 2 temperature deviation above control band = DRY-122
 - **EV-002** (alarms.csv at 2026-09-05T11:15:40+08:00): QCS-318 warning alarm: Coating thickness approaching upper specification limit = QCS-318
-- **EV-003** (alarms.csv at 2026-09-05T11:19:10+08:00): DRY-122 major alarm: Dryer zone 2 temperature deviation above control band = DRY-122
+- **EV-003** (alarms.csv at 2026-09-05T11:19:10+08:00): DRY-122 报警已解除: Dryer zone 2 temperature deviation above control band = DRY-122
 - **EV-004** (sensor_readings.csv at 2026-09-05T11:16:00+08:00): thickness_um above threshold at 104.6 [thickness_um] = 104.6
 - **EV-005** (sensor_readings.csv at 2026-09-05T11:16:00+08:00): thickness_um sustained upward drift, peak 104.6 (Δ+3.6) [thickness_um] = 104.6
 - **EV-006** (sop_partial_dryer.md): SOP section 'DRY-122 Initial Safety Check' is relevant to observed anomalies.
@@ -67,13 +69,11 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 
 ## Evidence Graph
 - RC-001 --[supported_by]--> EV-001
-- RC-001 --[supported_by]--> EV-003
 - RC-001 --[supported_by]--> EV-007
 - RC-001 --[supported_by]--> EV-006
 - RC-002 --[supported_by]--> EV-002
 - RC-002 --[supported_by]--> EV-004
 - RC-002 --[supported_by]--> EV-005
-- RC-002 --[supported_by]--> EV-007
 - EV-001 --[from_source]--> alarms.csv
 - EV-002 --[from_source]--> alarms.csv
 - EV-003 --[from_source]--> alarms.csv

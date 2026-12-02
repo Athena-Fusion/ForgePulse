@@ -1079,6 +1079,9 @@ select, input { font: inherit; }
 .pilot-table :is(th,td) { padding: 7px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .pilot-warning { padding: 7px; background: var(--amber-soft); }
 .pilot-panel summary,.score-guide summary { cursor: pointer; }
+.repair-choices { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.repair-conflict { margin-block: 12px; padding: 12px 16px; border-inline-start: 3px solid var(--signal-ink); background: var(--surface-alt); }
+.repair-conflict p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .related-repair,.repair-history details { padding: 10px 0; border-bottom: 1px solid var(--line); }
 .repair-fields { display: grid; grid-template-columns: 7em minmax(0,1fr); gap: 5px; }
 .repair-fields dt { color: var(--ink-soft); }

@@ -27,6 +27,16 @@ const blank: Draft = {
   engineer: "",
   fault_mode_id: "",
 };
+const fieldLabels = {
+  status: "调查状态", cause: "实际原因", ruled_out: "已排除的原因", action: "处置经过",
+  verification: "恢复验证或待查事项", engineer: "记录工程师", fault_mode_id: "归档故障模式",
+} satisfies Record<keyof Draft, string>;
+type Field = keyof Draft;
+function displayValue(field: Field, value: string, modes: Record<string, string>) {
+  if (field === "status") return value === "confirmed" ? "已确认根因" : "待查 / 继续跟踪";
+  if (field === "fault_mode_id") return modes[value] || value || "未归类";
+  return value || "（空白）";
+}
 function draftOf(entry?: Entry): Draft {
   if (!entry) return { ...blank };
   const {
@@ -71,6 +81,7 @@ export function RepairLog({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [stale, setStale] = useState(false);
+  const [conflicts, setConflicts] = useState<Field[]>([]);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const saveRequest = useRef<AbortController | null>(null);
@@ -80,6 +91,9 @@ export function RepairLog({
     const options = { apiKey, signal: controller.signal };
     setError("");
     setLog(undefined);
+    setConflicts([]);
+    setBusy(false);
+    setNotice("");
     Promise.all([
       pilotRequest<Log>(path, options),
       pilotRequest<Config>("/config", options),
@@ -102,8 +116,41 @@ export function RepairLog({
     };
   }, [path, apiKey, attempt, onUnauthorized]);
 
+  async function refreshRepair(keepEdits: boolean) {
+    if (!log || busy) return;
+    const controller = new AbortController();
+    saveRequest.current = controller;
+    setBusy(true);
+    setError("");
+    try {
+      const latest = await pilotRequest<Log>(path, { apiKey, signal: controller.signal });
+      if (controller.signal.aborted) return;
+      const base = draftOf(log.history[0]);
+      const saved = draftOf(latest.history[0]);
+      const merged = { ...saved };
+      const overlaps: Field[] = [];
+      function mergeField<K extends Field>(field: K) {
+        if (draft[field] === base[field]) return;
+        merged[field] = draft[field];
+        if (saved[field] !== base[field] && saved[field] !== draft[field]) overlaps.push(field);
+      }
+      if (keepEdits) (Object.keys(fieldLabels) as Field[]).forEach(mergeField);
+      setLog(latest);
+      setDraft(merged);
+      setConflicts(overlaps);
+      setStale(false);
+      setNotice(keepEdits ? "已读取最新版本，核对后可保存。" : "已载入最新维修记录。");
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      if (err instanceof AuthenticationRequired) onUnauthorized();
+      else setError(err instanceof Error ? err.message : "读取失败，请重试。");
+    } finally {
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+
   async function save() {
-    if (!log) return;
+    if (!log || busy || stale || conflicts.length) return;
     const controller = new AbortController();
     saveRequest.current = controller;
     setBusy(true);
@@ -127,6 +174,7 @@ export function RepairLog({
           ...log.history.filter((item) => item.revision !== entry.revision),
         ],
       });
+      setDraft(draftOf(entry));
       setNotice("已保存第 " + entry.revision + " 版维修记录");
     } catch (err) {
       if (controller.signal.aborted) return;
@@ -287,18 +335,36 @@ export function RepairLog({
                   </label>
                 </fieldset>
                 {stale && (
-                  <button
-                    className="pilot-link"
-                    type="button"
-                    onClick={() => setAttempt((n) => n + 1)}
-                  >
-                    放弃草稿并读取最新记录
-                  </button>
+                  <div className="repair-choices">
+                    <button className="icon-command" type="button" disabled={busy}
+                      onClick={() => void refreshRepair(true)}>保留草稿并核对最新记录</button>
+                    <button className="pilot-link" type="button" disabled={busy}
+                      onClick={() => void refreshRepair(false)}>放弃草稿并读取最新记录</button>
+                  </div>
                 )}
+                {conflicts.map(field => {
+                  const latest = log.history[0][field];
+                  return (
+                    <div key={field} className="repair-conflict" role="group" aria-label={fieldLabels[field] + "版本冲突"}>
+                      <strong>{fieldLabels[field]} · 两人都修改了这一项</strong>
+                      <p>已保存的第 {log.history[0].revision} 版　{displayValue(field, latest, modes)}</p>
+                      <p>我的草稿　{displayValue(field, draft[field], modes)}</p>
+                      <div className="repair-choices">
+                        <button className="icon-command" type="button" onClick={() => {
+                          setConflicts(items => items.filter(item => item !== field));
+                        }}>使用我的内容</button>
+                        <button className="icon-command" type="button" onClick={() => {
+                          setDraft(current => ({ ...current, [field]: latest }));
+                          setConflicts(items => items.filter(item => item !== field));
+                        }}>使用已保存内容</button>
+                      </div>
+                    </div>
+                  );
+                })}
                 <footer>
                   <button
                     className="icon-command pilot-primary"
-                    disabled={busy || stale}
+                    disabled={busy || stale || conflicts.length > 0}
                   >
                     {busy ? "正在保存" : "保存维修结果"}
                   </button>

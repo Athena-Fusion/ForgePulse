@@ -27,12 +27,16 @@ def csv_data(content, label, *, header_only=False, row_limit=None):
         if not fields or not all(fields) or len(fields) != len(set(fields)):
             raise MappingError(f"{label} 的表头为空或有重复列")
         rows = []
-        for row in reader:
+        while True:
+            first_line = reader.line_num + 1
+            row = next(reader, None)
+            if row is None:
+                break
             if not row or not any(cell.strip() for cell in row):
                 continue
             if len(row) != len(fields):
-                raise MappingError(f"{label} 第 {reader.line_num} 行的列数与表头不一致")
-            rows.append((reader.line_num, dict(zip(fields, (c.strip() for c in row)))))
+                raise MappingError(f"{label} 第 {first_line} 行的列数与表头不一致")
+            rows.append((first_line, dict(zip(fields, (c.strip() for c in row)))))
             if header_only or (row_limit is not None and len(rows) >= row_limit):
                 break
     except csv.Error as exc:

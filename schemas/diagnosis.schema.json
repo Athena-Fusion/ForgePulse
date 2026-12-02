@@ -51,6 +51,7 @@
     "timeline": { "type": "array", "items": { "type": "object" } },
     "evidence": {
       "type": "array", "items": { "type": "object", "properties": {
+        "alarm_status": { "type": ["string", "null"], "description": "Alarm lifecycle at this event. A recovered event records clearance and does not support an onset." },
         "source_ref": { "type": ["string", "null"], "description": "Original row, field, raw value or code for pilot CSV evidence." }
       } }
     },

@@ -13,6 +13,7 @@ Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator no
 
 ## Data Quality
 - Sensor rows: 16
+- 已导入采样行中的有效读数：112/112
 - Alarm events: 6
 - SOP sections: 4
 - Maintenance records: 2
@@ -26,7 +27,7 @@ Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator no
 - ✅ **Root Cause Ranking**: Matched 3 candidates from 5 fault modes. Primary: Fan inverter airflow frequency instability (status: confirmed).
 - ✅ **Evidence Sufficiency Decision**: Decision: confirmed.
 - ✅ **Action Planning**: Generated 7 recommended actions across roles: equipment_engineer, production_supervisor, quality_engineer, safety_reviewer.
-- ✅ **Report Generation**: Generated timeline (17 events), work order, evidence graph (67 links), and value estimates.
+- ✅ **Report Generation**: Generated timeline (17 events), work order, evidence graph (65 links), and value estimates.
 
 ## Event Timeline
 - **2026-07-15T14:04:20+08:00** [warning] Alarm AIR-305: Warning: Fan frequency below normal operating range (status: active) (EV-001)
@@ -44,8 +45,8 @@ Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator no
 - **2026-07-15T14:26:00+08:00** [major] dryer_zone_1_temp_c reached trough: dryer_zone_1_temp_c drifted downward to 88.0 (Δ-3.8). (EV-008)
 - **2026-07-15T14:26:00+08:00** [major] dryer_zone_2_temp_c reached trough: dryer_zone_2_temp_c drifted downward to 89.0 (Δ-7.0). (EV-011)
 - **2026-07-15T14:26:00+08:00** [major] thickness_um reached trough: thickness_um drifted downward to 100.8 (Δ-3.4). (EV-017)
-- **2026-07-15T14:26:30+08:00** [warning] Alarm AIR-305: Warning: Fan frequency below normal operating range (status: recovered) (EV-005)
-- **2026-07-15T14:28:15+08:00** [major] Alarm DRY-122: Major: Dryer zone 2 temperature deviation above control band (status: recovered) (EV-006)
+- **2026-07-15T14:26:30+08:00** [info] AIR-305 报警已解除: Warning: Fan frequency below normal operating range (status: recovered) (EV-005)
+- **2026-07-15T14:28:15+08:00** [info] DRY-122 报警已解除: Major: Dryer zone 2 temperature deviation above control band (status: recovered) (EV-006)
 
 ## Root Cause Candidates
 Evidence match points (0–100) summarize rule support. Weights: alarms 30, sensors 25, SOP 20, maintenance 15, shift notes 10. Secondary factors are capped at 82 and quality effects at 74. Insufficient or conflicting evidence caps the score at 49 or 59. No field probability calibration has been performed.
@@ -54,7 +55,7 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 - **Fault Mode**: FM-003
 - **Diagnostic Role**: equipment_cause
 - **Score Breakdown**: alarm=1.00, sensor=1.00, sop=1.00, maint=1.00, note=0.20 → total=0.92
-- **Evidence**: EV-001, EV-005, EV-007, EV-008, EV-009, EV-010, EV-011, EV-012, EV-013, EV-014, EV-025, EV-019, EV-020, EV-021, EV-022, EV-023, EV-024
+- **Evidence**: EV-001, EV-007, EV-008, EV-009, EV-010, EV-011, EV-012, EV-013, EV-014, EV-025, EV-019, EV-020, EV-021, EV-022, EV-023, EV-024
 - **Rationale**: Matched alarm codes: AIR-305. Anomalous sensor fields: dryer_zone_1_temp_c, dryer_zone_2_temp_c, fan_frequency_hz. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.
 - **Why Ranked**: Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 20% evidence.
 
@@ -63,7 +64,7 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 - **Fault Mode**: FM-001
 - **Diagnostic Role**: equipment_cause
 - **Score Breakdown**: alarm=1.00, sensor=1.00, sop=1.00, maint=1.00, note=0.17 → total=0.92
-- **Evidence**: EV-002, EV-003, EV-006, EV-007, EV-008, EV-009, EV-010, EV-011, EV-025, EV-019, EV-020, EV-021, EV-022, EV-023, EV-024
+- **Evidence**: EV-002, EV-003, EV-007, EV-008, EV-009, EV-010, EV-011, EV-025, EV-019, EV-020, EV-021, EV-022, EV-023, EV-024
 - **Rationale**: Matched alarm codes: DRY-110, DRY-122. Anomalous sensor fields: dryer_zone_1_temp_c, dryer_zone_2_temp_c. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.
 - **Why Ranked**: Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 17% evidence.
 
@@ -75,8 +76,8 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 - **EV-002** (alarms.csv at 2026-07-15T14:10:30+08:00): DRY-122 major alarm: Dryer zone 2 temperature deviation above control band = DRY-122
 - **EV-003** (alarms.csv at 2026-07-15T14:10:45+08:00): DRY-110 warning alarm: Dryer zone 1 temperature approaching upper control limit = DRY-110
 - **EV-004** (alarms.csv at 2026-07-15T14:20:10+08:00): QCS-318 warning alarm: Coating thickness drift detected by inline inspection = QCS-318
-- **EV-005** (alarms.csv at 2026-07-15T14:26:30+08:00): AIR-305 warning alarm: Fan frequency below normal operating range = AIR-305
-- **EV-006** (alarms.csv at 2026-07-15T14:28:15+08:00): DRY-122 major alarm: Dryer zone 2 temperature deviation above control band = DRY-122
+- **EV-005** (alarms.csv at 2026-07-15T14:26:30+08:00): AIR-305 报警已解除: Fan frequency below normal operating range = AIR-305
+- **EV-006** (alarms.csv at 2026-07-15T14:28:15+08:00): DRY-122 报警已解除: Dryer zone 2 temperature deviation above control band = DRY-122
 - **EV-007** (sensor_readings.csv at 2026-07-15T14:12:00+08:00): dryer_zone_1_temp_c sustained upward drift, peak 91.8 (Δ+3.7) [dryer_zone_1_temp_c] = 91.8
 - **EV-008** (sensor_readings.csv at 2026-07-15T14:26:00+08:00): dryer_zone_1_temp_c sustained downward drift, trough 88.0 (Δ-3.8) [dryer_zone_1_temp_c] = 88.0
 - **EV-009** (sensor_readings.csv at 2026-07-15T14:12:00+08:00): dryer_zone_2_temp_c above threshold at 96.0 [dryer_zone_2_temp_c] = 96.0
@@ -99,7 +100,6 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 
 ## Evidence Graph
 - RC-001 --[supported_by]--> EV-001
-- RC-001 --[supported_by]--> EV-005
 - RC-001 --[supported_by]--> EV-007
 - RC-001 --[supported_by]--> EV-008
 - RC-001 --[supported_by]--> EV-009
@@ -117,7 +117,6 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 - RC-001 --[supported_by]--> EV-024
 - RC-002 --[supported_by]--> EV-002
 - RC-002 --[supported_by]--> EV-003
-- RC-002 --[supported_by]--> EV-006
 - RC-002 --[supported_by]--> EV-007
 - RC-002 --[supported_by]--> EV-008
 - RC-002 --[supported_by]--> EV-009

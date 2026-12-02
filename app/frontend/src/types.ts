@@ -10,6 +10,7 @@ export interface Evidence {
   id: string;
   source: string;
   source_ref?: string | null;
+  alarm_status?: string | null;
   summary: string;
   timestamp?: string;
   field?: string;
@@ -76,6 +77,7 @@ export interface AgentDecision {
 
 export interface DataQualityReport {
   sensor_rows: number;
+  sensor_value_counts?: Record<string, number>;
   alarm_events: number | null;
   alarm_source_available?: boolean;
   sop_sections: number;

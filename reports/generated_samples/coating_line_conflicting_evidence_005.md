@@ -19,6 +19,7 @@ Ranked from alarm 100%, sensor 0%, SOP 100%, maintenance 50%, and operator note 
 
 ## Data Quality
 - Sensor rows: 7
+- 已导入采样行中的有效读数：28/28
 - Alarm events: 2
 - SOP sections: 2
 - Maintenance records: 1
@@ -32,13 +33,13 @@ Ranked from alarm 100%, sensor 0%, SOP 100%, maintenance 50%, and operator note 
 - ✅ **Root Cause Ranking**: Matched 2 candidates from 5 fault modes. Primary: Dryer zone 2 temperature control loop instability (status: conflicting_evidence).
 - ✅ **Evidence Sufficiency Decision**: Decision: conflicting_evidence. Missing: primary sensor anomaly: dryer_zone_2_temp_c. Conflicts: alarms favor Dryer zone 2 temperature control loop instability, while sensor anomalies favor Fan inverter airflow frequency instability.
 - ✅ **Action Planning**: Generated 4 recommended actions across roles: equipment_engineer, safety_reviewer.
-- ✅ **Report Generation**: Generated timeline (5 events), work order, evidence graph (22 links), and value estimates.
+- ✅ **Report Generation**: Generated timeline (5 events), work order, evidence graph (21 links), and value estimates.
 
 ## Event Timeline
 - **2026-09-18T15:06:15+08:00** [major] Alarm DRY-122: Major: Dryer zone 2 temperature deviation above control band (status: active) (EV-001)
 - **2026-09-18T15:16:00+08:00** [major] fan_frequency_hz threshold violation: fan_frequency_hz fell below threshold at 41.4. (EV-003)
 - **2026-09-18T15:16:00+08:00** [major] fan_frequency_hz reached trough: fan_frequency_hz drifted downward to 41.4 (Δ-6.6). (EV-004)
-- **2026-09-18T15:21:20+08:00** [major] Alarm DRY-122: Major: Dryer zone 2 temperature deviation above control band (status: recovered) (EV-002)
+- **2026-09-18T15:21:20+08:00** [info] DRY-122 报警已解除: Major: Dryer zone 2 temperature deviation above control band (status: recovered) (EV-002)
 - **2026-09-18T15:24:00+08:00** [major] fan_frequency_hz reached peak: fan_frequency_hz drifted upward to 47.8 (Δ+6.4). (EV-005)
 
 ## Root Cause Candidates
@@ -48,7 +49,7 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 - **Fault Mode**: FM-001
 - **Diagnostic Role**: equipment_cause
 - **Score Breakdown**: alarm=1.00, sensor=0.00, sop=1.00, maint=0.50, note=0.22 → total=0.60
-- **Evidence**: EV-001, EV-002, EV-010, EV-007, EV-008, EV-009
+- **Evidence**: EV-001, EV-010, EV-007, EV-008, EV-009
 - **Rationale**: Matched alarm codes: DRY-122. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.
 - **Why Ranked**: Ranked from alarm 100%, sensor 0%, SOP 100%, maintenance 50%, and operator note 22% evidence.
 - **Missing Evidence**: primary sensor anomaly: dryer_zone_2_temp_c
@@ -57,15 +58,15 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 - **Evidence match score**: 44/100 | **Priority**: medium
 - **Fault Mode**: FM-003
 - **Diagnostic Role**: equipment_cause
-- **Score Breakdown**: alarm=0.00, sensor=1.00, sop=0.50, maint=0.50, note=0.16 → total=0.44
+- **Score Breakdown**: alarm=0.00, sensor=1.00, sop=0.50, maint=0.50, note=0.12 → total=0.44
 - **Evidence**: EV-003, EV-004, EV-005, EV-010, EV-008, EV-009
 - **Rationale**: Anomalous sensor fields: fan_frequency_hz. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.
-- **Why Ranked**: Ranked from alarm 0%, sensor 100%, SOP 50%, maintenance 50%, and operator note 16% evidence.
+- **Why Ranked**: Ranked from alarm 0%, sensor 100%, SOP 50%, maintenance 50%, and operator note 12% evidence.
 - **Missing Evidence**: primary alarm: AIR-305
 
 ## Evidence
 - **EV-001** (alarms.csv at 2026-09-18T15:06:15+08:00): DRY-122 major alarm: Dryer zone 2 temperature deviation above control band = DRY-122
-- **EV-002** (alarms.csv at 2026-09-18T15:21:20+08:00): DRY-122 major alarm: Dryer zone 2 temperature deviation above control band = DRY-122
+- **EV-002** (alarms.csv at 2026-09-18T15:21:20+08:00): DRY-122 报警已解除: Dryer zone 2 temperature deviation above control band = DRY-122
 - **EV-003** (sensor_readings.csv at 2026-09-18T15:16:00+08:00): fan_frequency_hz below threshold at 41.4 [fan_frequency_hz] = 41.4
 - **EV-004** (sensor_readings.csv at 2026-09-18T15:16:00+08:00): fan_frequency_hz sustained downward drift, trough 41.4 (Δ-6.6) [fan_frequency_hz] = 41.4
 - **EV-005** (sensor_readings.csv at 2026-09-18T15:24:00+08:00): fan_frequency_hz sustained upward drift, peak 47.8 (Δ+6.4) [fan_frequency_hz] = 47.8
@@ -77,7 +78,6 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 
 ## Evidence Graph
 - RC-001 --[supported_by]--> EV-001
-- RC-001 --[supported_by]--> EV-002
 - RC-001 --[supported_by]--> EV-010
 - RC-001 --[supported_by]--> EV-007
 - RC-001 --[supported_by]--> EV-008

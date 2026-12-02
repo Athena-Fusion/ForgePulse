@@ -25,6 +25,7 @@ class Evidence(BaseModel):
     id: str
     source: str
     source_ref: str | None = None
+    alarm_status: str | None = None
     summary: str
     timestamp: str | None = None
     field: str | None = None
@@ -96,6 +97,7 @@ class ProcessStep(BaseModel):
 
 class DataQualityReport(BaseModel):
     sensor_rows: int
+    sensor_value_counts: dict[str, int] = Field(default_factory=dict)
     alarm_events: int | None
     alarm_source_available: bool = True
     sop_sections: int

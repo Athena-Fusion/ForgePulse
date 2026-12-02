@@ -388,7 +388,7 @@
         {
           "check": "confidence_cap",
           "passed": true,
-          "detail": "actual=0.42, maximum=0.49"
+          "detail": "actual=0.41, maximum=0.49"
         },
         {
           "check": "report_sections",

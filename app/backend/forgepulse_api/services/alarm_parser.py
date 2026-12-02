@@ -28,13 +28,13 @@ def parse_alarms(alarm_rows: list[dict[str, str]]) -> list[dict[str, Any]]:
                 ref += f" · 原始状态 {status}"
             if row.get("source_time"):
                 ref += f" · {row['source_time']}"
-            if status.casefold() in RECOVERY_STATES:
-                status = "recovered"
+        if status.casefold() in RECOVERY_STATES:
+            status = "recovered"
         events.append({
             "alarm_code": code,
             "severity": row.get("severity", "info").strip(),
             "message": row.get("message", "").strip(),
-            "status": status,
+            "status": status or "unknown",
             "timestamp": row.get("timestamp", "").strip(),
             **({"source_ref": ref} if ref else {}),
         })

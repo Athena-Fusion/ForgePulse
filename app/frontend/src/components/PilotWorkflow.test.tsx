@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { LineImport } from "./LineImport";
 import { RepairLog } from "./RepairLog";
 import { emptyProfile } from "../lib/pilot";
@@ -142,4 +142,52 @@ it("shows a read-only engineer classification and the origin of each related cas
   expect(screen.getByText("注册样例")).toBeVisible();
   expect(screen.getByText("未选择故障模式")).toBeVisible();
   expect(screen.queryByRole("button", { name: "保存维修结果" })).toBeNull();
+});
+
+it("keeps non-overlapping edits and requires a decision for overlapping repair fields before saving", async () => {
+  const original = {
+    case_id: "pilot-qa", status: "unresolved", cause: "", ruled_out: "",
+    action: "初检", verification: "待复核", engineer: "甲", fault_mode_id: "", revision: 1,
+    recorded: "2026-01-01T00:00:00Z",
+  };
+  const latest = { ...original, action: "更换端子", ruled_out: "已排除风机", verification: "复测正常", revision: 2 };
+  const saved: Record<string, unknown>[] = [];
+  let failedRead = false;
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
+    if (String(url).endsWith("/config")) return response(config);
+    if (String(url).includes("/repairs?")) return response({ items: [], total: 0 });
+    if (options?.method === "PUT") {
+      saved.push(JSON.parse(options.body as string));
+      return saved.length === 1 ? response({detail:"请读取最新版本"}, 409)
+        : response({ ...latest, ...saved[1], revision: 3 });
+    }
+    if (saved.length && !failedRead) {
+      failedRead = true;
+      return response({detail:"暂时无法读取"}, 503);
+    }
+    return response({ history: saved.length ? [latest, original] : [original], related: [] });
+  });
+  render(<RepairLog caseId="pilot-qa" title="工位异常" apiKey="test" writable
+    onSelect={vi.fn()} onClose={vi.fn()} onUnauthorized={vi.fn()} />);
+  const action = await screen.findByLabelText("处置经过");
+  fireEvent.change(action, {target:{value:"重接探头"}});
+  fireEvent.change(screen.getByLabelText("恢复验证或待查事项"), {target:{value:"当班复测"}});
+  fireEvent.change(screen.getByLabelText("记录工程师"), {target:{value:"乙"}});
+  fireEvent.click(screen.getByText("保存维修结果"));
+  const compare = await screen.findByText("保留草稿并核对最新记录");
+  fireEvent.click(compare);
+  await screen.findByText(/暂时无法读取/);
+  expect(action).toHaveValue("重接探头");
+  fireEvent.click(compare);
+  const actionConflict = await screen.findByRole("group", {name:"处置经过版本冲突"});
+  const verificationConflict = screen.getByRole("group", {name:"恢复验证或待查事项版本冲突"});
+  expect(screen.getByText("保存维修结果")).toBeDisabled();
+  expect(screen.getByLabelText("已排除的原因")).toHaveValue("已排除风机");
+  expect(screen.getByLabelText("记录工程师")).toHaveValue("乙");
+  fireEvent.click(within(actionConflict).getByText("使用我的内容"));
+  expect(screen.getByText("保存维修结果")).toBeDisabled();
+  fireEvent.click(within(verificationConflict).getByText("使用已保存内容"));
+  fireEvent.click(screen.getByText("保存维修结果"));
+  await screen.findByText("已保存第 3 版维修记录");
+  expect(saved[1]).toMatchObject({ expected_revision: 2, action:"重接探头", verification:"复测正常", engineer:"乙", ruled_out:"已排除风机" });
 });

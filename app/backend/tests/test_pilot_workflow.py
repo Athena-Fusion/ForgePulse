@@ -74,9 +74,34 @@ def test_previous_case_keeps_original_thresholds(incident):
     ("未见张力波动及风机频率下降", ["未见异常"]),
     ("张力波动？风机没异常，温度偏高未证实", ["待核验", "未见异常", "待核验"]),
     ("检查风机，张力没有波动", ["操作记录", "未见异常"]),
+    ("若风机报警请记录时间，如风机报警请核对", ["待核验", "待核验"]),
+    ("未收到风机报警，风机异常未复现", ["未见异常", "未见异常"]),
+    ("未收到风机报警记录，风机无数据", ["待核验", "待核验"]),
+    ("预防二区温度波动，注意到二区温度波动", ["操作记录", "异常描述"]),
 ])
 def test_handover_preserves_polarity(text, states):
     assert [item.state for item in recognize(text)] == states
+
+
+@pytest.mark.parametrize(("note", "support"), [
+    ("若二区温度偏高请记录时间", []),
+    ("请排查二区温度报警", []),
+    ("未收到二区温度报警", []),
+    ("检查发现二区温度偏高", ["检查发现二区温度偏高"]),
+    ("张力波动后请排查二区温度报警", []),
+])
+def test_only_observed_temperature_supports_candidate(incident, note, support):
+    incident.handover = note
+    case_id = pilot.import_incident(incident)["case_id"]
+    result = pilot.diagnose(case_id, reasoning="off")
+    candidate = next(c for c in result.root_cause_candidates if c.fault_mode_id == "FM-001")
+    notes = [e for e in result.evidence if e.source == "交班记录"]
+    assert "".join(e.summary for e in notes) == note
+    assert [e.summary for e in notes if e.id in candidate.evidence_ids] == support
+    assert candidate.score_breakdown.operator_note_match == float(bool(support))
+    if note.startswith("张力波动"):
+        tension = next(c for c in result.root_cause_candidates if c.fault_mode_id == "FM-002")
+        assert notes[0].id in tension.evidence_ids
 
 
 def test_notes_alone_do_not_create_candidates(incident):
@@ -244,3 +269,58 @@ def test_drive_overload_requires_current_above_recipe_upper_limit(incident, read
         alarm_id = next(e.id for e in diagnosis.evidence if e.value == alarm)
         assert any(alarm_id in msg and current[0].id in msg for msg in diagnosis.conflicting_evidence)
         assert any("高于上限" in msg for msg in diagnosis.missing_evidence)
+
+
+def test_alarm_evidence_separates_simultaneous_onset_and_clearance(incident):
+    incident.alarm_csv = ('时刻,编码,工况,描述\n\n2026-01-01 08:02,现场温度,已解除,"恢复\n确认"\n'
+                          '2026-01-01 08:02,现场温度,发生,再次报警')
+    incident.profile.alarm_columns.update(status="工况", message="描述")
+    result = pilot.diagnose(pilot.import_incident(incident)["case_id"])
+    cleared, active = [item for item in result.evidence if item.alarm_status is not None]
+    assert cleared.alarm_status == "recovered" and cleared.source_ref.startswith("CSV 行 3 ")
+    assert active.alarm_status == "发生" and active.source_ref.startswith("CSV 行 5 ")
+    assert active.id in result.primary_root_cause.evidence_ids
+    assert not any(cleared.id in c.evidence_ids for c in result.root_cause_candidates)
+    event = next(ev for ev in result.timeline if cleared.id in ev.evidence_ids)
+    assert event.severity == "info" and "已解除" in event.title
+    assert "已解除" in render_markdown_report(result)
+
+
+def test_bad_alarm_time_names_physical_source_row(incident):
+    incident.alarm_csv = '时刻,编码\n\n错误时刻,"现场\n温度"'
+    with pytest.raises(ValueError, match="报警第 3 行"):
+        normalize(incident)
+
+
+def test_data_quality_counts_each_mapped_reading_in_the_window(incident):
+    incident.end = "2026-01-01 08:03"
+    incident.sensor_csv = ("时间,烘箱,张力\n2026-01-01 07:59,212,0.13\n"
+                           "2026-01-01 08:01,212,\n2026-01-01 08:02,,0.13\n2026-01-01 08:03,,0")
+    result = pilot.diagnose(pilot.import_incident(incident)["case_id"])
+    assert result.data_quality.sensor_value_counts == {"dryer_zone_2_temp_c": 1, "web_tension_n": 2}
+    assert result.data_quality.sensor_rows == 3
+    assert "有效读数：3/6" in render_markdown_report(result)
+    assert result.primary_root_cause.fault_mode_id == "FM-001"
+    assert result.diagnosis_status != "confirmed"
+    assert any("仅有一个有效读数" in detail for detail in result.missing_evidence)
+
+
+@pytest.mark.parametrize(("note", "supports"), [
+    ("No temperature alarm occurred.", False),
+    ("If the dryer temperature rises, notify maintenance.", False),
+    ("Please check dryer temperature.", False),
+    ("Temperature remained normal.", False),
+    ("Dryer temperature recorded.", False),
+    ("Dryer temperature was below the normal range.", True),
+    ("Dryer temperature is not yet stable.", True),
+    ("Dryer temperature rose above the limit.", True),
+    ("Fan frequency remained stable, but dryer temperature rose.", True),
+])
+def test_english_handover_requires_an_observation(incident, note, supports):
+    incident.handover = note
+    result = pilot.diagnose(pilot.import_incident(incident)["case_id"])
+    candidate = next(c for c in result.root_cause_candidates if c.fault_mode_id == "FM-001")
+    raw = next(e for e in result.evidence if e.source == "交班记录")
+    assert raw.summary == note
+    assert (raw.id in candidate.evidence_ids) == supports
+    assert (candidate.score_breakdown.operator_note_match > 0) == supports

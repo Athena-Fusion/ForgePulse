@@ -75,21 +75,40 @@ export function computeLineStatus(diagnosis: Diagnosis | null): Record<string, L
     return result;
   }
 
-  const alarmCodes = new Set(
-    diagnosis.evidence.map((e) => e.value).filter(Boolean) as string[],
-  );
+  // Earlier snapshots stored the alarm lifecycle only in its timeline entry.
+  const legacyAlarms = new Map<string, boolean>();
+  for (const event of diagnosis.timeline) {
+    if (!event.title.startsWith("Alarm ")) continue;
+    const cleared = /\(status: (?:recovered|clear|cleared|resolved|return to normal|恢复|已恢复|解除|已解除|消警|复归)\)$/i.test(event.detail);
+    for (const id of event.evidence_ids) legacyAlarms.set(id, !cleared);
+  }
+  const alarmCodes = new Set<string>();
+  for (const item of diagnosis.evidence) {
+    const supportsOnset = item.alarm_status != null
+      ? item.alarm_status !== "recovered"
+      : (legacyAlarms.get(item.id) ?? (item.source === "alarm" || item.source === "alarms.csv"));
+    if (supportsOnset && item.value) alarmCodes.add(item.value);
+  }
   const anomalyFields = new Set(
     diagnosis.evidence.map((e) => e.field).filter(Boolean) as string[],
   );
 
   const points = diagnosis.mapping_profile?.points;
   const canJudge = (field: string) => !points || hasRecipeLimits(points[field]);
+  const fieldTriggered = (field: string) => canJudge(field) && anomalyFields.has(field);
+  const fanHit = alarmCodes.has("AIR-305") || fieldTriggered("fan_frequency_hz");
+  const tempHit = alarmCodes.has("DRY-122") || fieldTriggered("dryer_zone_2_temp_c");
   for (const rule of STATION_RULES) {
-    const fieldHit = (rule.fields ?? []).some((f) => canJudge(f) && anomalyFields.has(f));
+    const fieldHit = (rule.fields ?? []).some(fieldTriggered);
     const alarmHit = (rule.alarms ?? []).some((a) => alarmCodes.has(a));
     const triggered = fieldHit || alarmHit;
     const missing = diagnosis.data_quality?.missing_fields ?? [];
-    const lacksCoverage = !rule.fields || rule.fields.some(field => missing.includes(field) || !canJudge(field));
+    const quality = diagnosis.data_quality;
+    const counts = quality?.sensor_value_counts;
+    const lacksCoverage = !quality || !rule.fields || rule.fields.some(field =>
+      missing.includes(field) || !canJudge(field) ||
+      (counts != null && (quality.sensor_rows === 0 || counts[field] !== quality.sensor_rows)),
+    );
     let status: StationStatus = lacksCoverage ? "unknown" : "normal";
     if (triggered) {
       if (rule.severity === "critical-unless-conflict") {
@@ -102,7 +121,9 @@ export function computeLineStatus(diagnosis: Diagnosis | null): Record<string, L
       id: rule.id,
       name: rule.name,
       status,
-      abnormalLabel: rule.abnormalLabel,
+      abnormalLabel: rule.id === "dryer2" && fanHit
+        ? (tempHit ? "温控与风机异常" : "风机异常")
+        : rule.abnormalLabel,
     };
   }
   return result;
