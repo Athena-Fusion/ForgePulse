@@ -58,6 +58,7 @@
       "source": "alarms.csv",
       "source_ref": null,
       "alarm_status": "active",
+      "limit_assessment": null,
       "summary": "DRY-122 major alarm: Dryer zone 2 temperature deviation above control band",
       "timestamp": "2026-09-18T15:06:15+08:00",
       "field": null,
@@ -68,6 +69,7 @@
       "source": "alarms.csv",
       "source_ref": null,
       "alarm_status": "recovered",
+      "limit_assessment": null,
       "summary": "DRY-122 报警已解除: Dryer zone 2 temperature deviation above control band",
       "timestamp": "2026-09-18T15:21:20+08:00",
       "field": null,
@@ -78,6 +80,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "fan_frequency_hz below threshold at 41.4",
       "timestamp": "2026-09-18T15:16:00+08:00",
       "field": "fan_frequency_hz",
@@ -88,6 +91,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "fan_frequency_hz sustained downward drift, trough 41.4 (Δ-6.6)",
       "timestamp": "2026-09-18T15:16:00+08:00",
       "field": "fan_frequency_hz",
@@ -98,6 +102,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "fan_frequency_hz sustained upward drift, peak 47.8 (Δ+6.4)",
       "timestamp": "2026-09-18T15:24:00+08:00",
       "field": "fan_frequency_hz",
@@ -108,6 +113,7 @@
       "source": "sop_dryer_airflow_verification.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "SOP section 'Overview' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -118,6 +124,7 @@
       "source": "sop_dryer_airflow_verification.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "SOP section 'DRY-122 Instrument Verification' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -128,6 +135,7 @@
       "source": "sop_dryer_airflow_verification.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "SOP section 'AIR-305 Fan Frequency Verification' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -138,6 +146,7 @@
       "source": "maintenance_records.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "Maintenance record M-2026-151: A dryer alarm and fan frequency drop occurred in the same window. The repair decision was deferred until sensor calibration and inverter output were checked independently.",
       "timestamp": null,
       "field": null,
@@ -148,6 +157,7 @@
       "source": "交班记录",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "The control system reported a zone 2 temperature alarm, while the recorded zone temperature stayed normal and fan frequency dropped sharply.",
       "timestamp": null,
       "field": null,
@@ -174,12 +184,12 @@
         "sensor_correlation": 0.0,
         "sop_match": 1.0,
         "maintenance_similarity": 0.5,
-        "operator_note_match": 0.217,
-        "total": 0.597
+        "operator_note_match": 0.13,
+        "total": 0.588
       },
       "fault_mode_id": "FM-001",
       "diagnostic_role": "equipment_cause",
-      "why_ranked": "Ranked from alarm 100%, sensor 0%, SOP 100%, maintenance 50%, and operator note 22% evidence.",
+      "why_ranked": "Ranked from alarm 100%, sensor 0%, SOP 100%, maintenance 50%, and operator note 13% evidence.",
       "missing_evidence": [
         "primary sensor anomaly: dryer_zone_2_temp_c"
       ],
@@ -189,7 +199,7 @@
       "candidate_id": "RC-002",
       "title": "Fan inverter airflow frequency instability",
       "title_zh": "风机变频与风量频率不稳定",
-      "confidence": 0.44,
+      "confidence": 0.43,
       "priority": "medium",
       "evidence_ids": [
         "EV-003",
@@ -205,16 +215,16 @@
         "sensor_correlation": 1.0,
         "sop_match": 0.5,
         "maintenance_similarity": 0.5,
-        "operator_note_match": 0.12,
-        "total": 0.437
+        "operator_note_match": 0.08,
+        "total": 0.433
       },
       "fault_mode_id": "FM-003",
       "diagnostic_role": "equipment_cause",
-      "why_ranked": "Ranked from alarm 0%, sensor 100%, SOP 50%, maintenance 50%, and operator note 12% evidence.",
+      "why_ranked": "Ranked from alarm 0%, sensor 100%, SOP 50%, maintenance 50%, and operator note 8% evidence.",
       "missing_evidence": [
         "primary alarm: AIR-305"
       ],
-      "evidence_match_score": 44.0
+      "evidence_match_score": 43.0
     }
   ],
   "primary_root_cause": {
@@ -236,12 +246,12 @@
       "sensor_correlation": 0.0,
       "sop_match": 1.0,
       "maintenance_similarity": 0.5,
-      "operator_note_match": 0.217,
-      "total": 0.597
+      "operator_note_match": 0.13,
+      "total": 0.588
     },
     "fault_mode_id": "FM-001",
     "diagnostic_role": "equipment_cause",
-    "why_ranked": "Ranked from alarm 100%, sensor 0%, SOP 100%, maintenance 50%, and operator note 22% evidence.",
+    "why_ranked": "Ranked from alarm 100%, sensor 0%, SOP 100%, maintenance 50%, and operator note 13% evidence.",
     "missing_evidence": [
       "primary sensor anomaly: dryer_zone_2_temp_c"
     ],

@@ -53,9 +53,9 @@
     },
     {
       "timestamp": "2026-07-15T14:12:00+08:00",
-      "title": "dryer_zone_1_temp_c reached peak",
-      "detail": "dryer_zone_1_temp_c drifted upward to 91.8 (Δ+3.7).",
-      "severity": "major",
+      "title": "dryer_zone_1_temp_c 实测趋势",
+      "detail": "dryer_zone_1_temp_c 实测上升 3.7，全段在配方限值内",
+      "severity": "info",
       "evidence_ids": [
         "EV-007"
       ]
@@ -116,9 +116,9 @@
     },
     {
       "timestamp": "2026-07-15T14:26:00+08:00",
-      "title": "dryer_zone_1_temp_c reached trough",
-      "detail": "dryer_zone_1_temp_c drifted downward to 88.0 (Δ-3.8).",
-      "severity": "major",
+      "title": "dryer_zone_1_temp_c 实测趋势",
+      "detail": "dryer_zone_1_temp_c 实测下降 3.8，全段在配方限值内",
+      "severity": "info",
       "evidence_ids": [
         "EV-008"
       ]
@@ -166,6 +166,7 @@
       "source": "alarms.csv",
       "source_ref": null,
       "alarm_status": "active",
+      "limit_assessment": null,
       "summary": "AIR-305 warning alarm: Fan frequency below normal operating range",
       "timestamp": "2026-07-15T14:04:20+08:00",
       "field": null,
@@ -176,6 +177,7 @@
       "source": "alarms.csv",
       "source_ref": null,
       "alarm_status": "active",
+      "limit_assessment": null,
       "summary": "DRY-122 major alarm: Dryer zone 2 temperature deviation above control band",
       "timestamp": "2026-07-15T14:10:30+08:00",
       "field": null,
@@ -186,6 +188,7 @@
       "source": "alarms.csv",
       "source_ref": null,
       "alarm_status": "active",
+      "limit_assessment": null,
       "summary": "DRY-110 warning alarm: Dryer zone 1 temperature approaching upper control limit",
       "timestamp": "2026-07-15T14:10:45+08:00",
       "field": null,
@@ -196,6 +199,7 @@
       "source": "alarms.csv",
       "source_ref": null,
       "alarm_status": "active",
+      "limit_assessment": null,
       "summary": "QCS-318 warning alarm: Coating thickness drift detected by inline inspection",
       "timestamp": "2026-07-15T14:20:10+08:00",
       "field": null,
@@ -206,6 +210,7 @@
       "source": "alarms.csv",
       "source_ref": null,
       "alarm_status": "recovered",
+      "limit_assessment": null,
       "summary": "AIR-305 报警已解除: Fan frequency below normal operating range",
       "timestamp": "2026-07-15T14:26:30+08:00",
       "field": null,
@@ -216,6 +221,7 @@
       "source": "alarms.csv",
       "source_ref": null,
       "alarm_status": "recovered",
+      "limit_assessment": null,
       "summary": "DRY-122 报警已解除: Dryer zone 2 temperature deviation above control band",
       "timestamp": "2026-07-15T14:28:15+08:00",
       "field": null,
@@ -226,7 +232,8 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
-      "summary": "dryer_zone_1_temp_c sustained upward drift, peak 91.8 (Δ+3.7)",
+      "limit_assessment": "within_limits",
+      "summary": "dryer_zone_1_temp_c 实测上升 3.7，全段在配方限值内",
       "timestamp": "2026-07-15T14:12:00+08:00",
       "field": "dryer_zone_1_temp_c",
       "value": "91.8"
@@ -236,7 +243,8 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
-      "summary": "dryer_zone_1_temp_c sustained downward drift, trough 88.0 (Δ-3.8)",
+      "limit_assessment": "within_limits",
+      "summary": "dryer_zone_1_temp_c 实测下降 3.8，全段在配方限值内",
       "timestamp": "2026-07-15T14:26:00+08:00",
       "field": "dryer_zone_1_temp_c",
       "value": "88.0"
@@ -246,6 +254,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "dryer_zone_2_temp_c above threshold at 96.0",
       "timestamp": "2026-07-15T14:12:00+08:00",
       "field": "dryer_zone_2_temp_c",
@@ -256,6 +265,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "dryer_zone_2_temp_c sustained upward drift, peak 96.0 (Δ+7.0)",
       "timestamp": "2026-07-15T14:12:00+08:00",
       "field": "dryer_zone_2_temp_c",
@@ -266,6 +276,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "dryer_zone_2_temp_c sustained downward drift, trough 89.0 (Δ-7.0)",
       "timestamp": "2026-07-15T14:26:00+08:00",
       "field": "dryer_zone_2_temp_c",
@@ -276,6 +287,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "fan_frequency_hz below threshold at 41.5",
       "timestamp": "2026-07-15T14:10:00+08:00",
       "field": "fan_frequency_hz",
@@ -286,6 +298,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "fan_frequency_hz sustained downward drift, trough 41.5 (Δ-6.3)",
       "timestamp": "2026-07-15T14:10:00+08:00",
       "field": "fan_frequency_hz",
@@ -296,6 +309,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "fan_frequency_hz sustained upward drift, peak 48.0 (Δ+6.5)",
       "timestamp": "2026-07-15T14:22:00+08:00",
       "field": "fan_frequency_hz",
@@ -306,6 +320,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "thickness_um above threshold at 104.2",
       "timestamp": "2026-07-15T14:12:00+08:00",
       "field": "thickness_um",
@@ -316,6 +331,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "thickness_um sustained upward drift, peak 104.2 (Δ+3.3)",
       "timestamp": "2026-07-15T14:12:00+08:00",
       "field": "thickness_um",
@@ -326,6 +342,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "thickness_um sustained downward drift, trough 100.8 (Δ-3.4)",
       "timestamp": "2026-07-15T14:26:00+08:00",
       "field": "thickness_um",
@@ -336,6 +353,7 @@
       "source": "sop_airflow_temperature.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "SOP section 'Overview' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -346,6 +364,7 @@
       "source": "sop_airflow_temperature.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "SOP section 'AIR-305 Fan Frequency Below Normal' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -356,6 +375,7 @@
       "source": "sop_airflow_temperature.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "SOP section 'DRY-122 Dryer Zone Temperature Deviation' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -366,6 +386,7 @@
       "source": "sop_airflow_temperature.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "SOP section 'DRY-110 Dryer Zone 1 Temperature Approaching Limit' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -376,6 +397,7 @@
       "source": "sop_airflow_temperature.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "SOP section 'QCS-318 Thickness Drift' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -386,6 +408,7 @@
       "source": "maintenance_records.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "Maintenance record M-2026-057: Line: cell coating line B",
       "timestamp": null,
       "field": null,
@@ -396,6 +419,7 @@
       "source": "maintenance_records.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "Maintenance record M-2026-089: Line: cell coating line A",
       "timestamp": null,
       "field": null,
@@ -406,6 +430,7 @@
       "source": "交班记录",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "Fan inverter showed intermittent low-frequency output after a power fluctuation. Zone 1 and zone 2 temperatures drifted slowly. Coating thickness appeared uneven at the 14:20 inspection.",
       "timestamp": null,
       "field": null,
@@ -421,8 +446,6 @@
       "priority": "high",
       "evidence_ids": [
         "EV-001",
-        "EV-007",
-        "EV-008",
         "EV-009",
         "EV-010",
         "EV-011",
@@ -437,7 +460,7 @@
         "EV-023",
         "EV-024"
       ],
-      "rationale": "Matched alarm codes: AIR-305. Anomalous sensor fields: dryer_zone_1_temp_c, dryer_zone_2_temp_c, fan_frequency_hz. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
+      "rationale": "Matched alarm codes: AIR-305. Anomalous sensor fields: dryer_zone_2_temp_c, fan_frequency_hz. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
       "score_breakdown": {
         "alarm_match": 1.0,
         "sensor_correlation": 1.0,
@@ -456,13 +479,11 @@
       "candidate_id": "RC-002",
       "title": "Dryer zone 2 temperature control loop instability",
       "title_zh": "干燥二区温度控制回路不稳定",
-      "confidence": 0.92,
+      "confidence": 0.9,
       "priority": "high",
       "evidence_ids": [
         "EV-002",
         "EV-003",
-        "EV-007",
-        "EV-008",
         "EV-009",
         "EV-010",
         "EV-011",
@@ -474,20 +495,20 @@
         "EV-023",
         "EV-024"
       ],
-      "rationale": "Matched alarm codes: DRY-110, DRY-122. Anomalous sensor fields: dryer_zone_1_temp_c, dryer_zone_2_temp_c. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
+      "rationale": "Matched alarm codes: DRY-110, DRY-122. Anomalous sensor fields: dryer_zone_2_temp_c. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
       "score_breakdown": {
         "alarm_match": 1.0,
         "sensor_correlation": 1.0,
         "sop_match": 1.0,
         "maintenance_similarity": 1.0,
-        "operator_note_match": 0.174,
-        "total": 0.917
+        "operator_note_match": 0.043,
+        "total": 0.904
       },
       "fault_mode_id": "FM-001",
       "diagnostic_role": "equipment_cause",
-      "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 17% evidence.",
+      "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 4% evidence.",
       "missing_evidence": [],
-      "evidence_match_score": 92.0
+      "evidence_match_score": 90.0
     }
   ],
   "primary_root_cause": {
@@ -498,8 +519,6 @@
     "priority": "high",
     "evidence_ids": [
       "EV-001",
-      "EV-007",
-      "EV-008",
       "EV-009",
       "EV-010",
       "EV-011",
@@ -514,7 +533,7 @@
       "EV-023",
       "EV-024"
     ],
-    "rationale": "Matched alarm codes: AIR-305. Anomalous sensor fields: dryer_zone_1_temp_c, dryer_zone_2_temp_c, fan_frequency_hz. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
+    "rationale": "Matched alarm codes: AIR-305. Anomalous sensor fields: dryer_zone_2_temp_c, fan_frequency_hz. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.",
     "score_breakdown": {
       "alarm_match": 1.0,
       "sensor_correlation": 1.0,
@@ -685,7 +704,7 @@
     {
       "step": "Signal Anomaly Detection",
       "status": "completed",
-      "detail": "Detected 11 anomalies across 4 fields. Correlated findings: 2.",
+      "detail": "Detected 9 anomalies across 3 fields. Correlated findings: 2. 配方限值内记录到 2 段实测变化。",
       "duration_ms": null
     },
     {
@@ -721,7 +740,7 @@
     {
       "step": "Report Generation",
       "status": "completed",
-      "detail": "Generated timeline (17 events), work order, evidence graph (65 links), and value estimates.",
+      "detail": "Generated timeline (17 events), work order, evidence graph (61 links), and value estimates.",
       "duration_ms": null
     }
   ],
@@ -746,16 +765,6 @@
     {
       "source_id": "RC-001",
       "target_id": "EV-001",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-001",
-      "target_id": "EV-007",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-001",
-      "target_id": "EV-008",
       "relation": "supported_by"
     },
     {
@@ -831,16 +840,6 @@
     {
       "source_id": "RC-002",
       "target_id": "EV-003",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-002",
-      "target_id": "EV-007",
-      "relation": "supported_by"
-    },
-    {
-      "source_id": "RC-002",
-      "target_id": "EV-008",
       "relation": "supported_by"
     },
     {

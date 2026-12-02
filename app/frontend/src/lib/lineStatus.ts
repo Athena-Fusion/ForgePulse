@@ -90,7 +90,7 @@ export function computeLineStatus(diagnosis: Diagnosis | null): Record<string, L
     if (supportsOnset && item.value) alarmCodes.add(item.value);
   }
   const anomalyFields = new Set(
-    diagnosis.evidence.map((e) => e.field).filter(Boolean) as string[],
+    diagnosis.evidence.filter(e => e.limit_assessment == null || e.limit_assessment === "exceeded").map((e) => e.field).filter(Boolean) as string[],
   );
 
   const points = diagnosis.mapping_profile?.points;

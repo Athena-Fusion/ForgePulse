@@ -82,6 +82,8 @@ data/samples/<case_id>/case_manifest.json
 
 Imported cases carry their applied `mapping_profile`. An alarm or sensor evidence item includes `source_ref` for tracing its normalized value to the original CSV. The pilot API retains the source payload at `GET /pilot/cases/{case_id}/source` and revision history at `GET /pilot/cases/{case_id}/repairs`. Submitting a repair requires the latest `expected_revision`, starting at zero. A stale edit returns HTTP 409.
 
+New repair revisions include `diagnosis_at_save` with the rule engine version, diagnosis status, leading candidate (or null), and the SHA-256 of the saved Markdown report. Readers can retrieve those exact UTF-8 bytes from `GET /pilot/cases/{case_id}/repairs/{revision}/report`. Older revisions without a snapshot return 404 for that endpoint. The current diagnosis and its export remain available separately.
+
 ### 分列的传感器采样时间
 
 采样时间可使用单列 `sensor_time`，也可在映射中同时指定 `sensor_date`、`sensor_date_order`（`YMD`、`MDY` 或 `DMY`）和 `sensor_time`。分列日期使用四位年份，例如显式指定 `MDY` 时，`07/29/2020` 表示 2020 年 7 月 29 日。时刻可以是 `12:00:00` 或 Excel 当日小数 `0.5`。时区取该线映射的 UTC 偏移，原始证据保留日期和时刻两格的值。同配方参考段使用相同的列名和日期顺序。
@@ -97,3 +99,5 @@ Imported cases carry their applied `mapping_profile`. An alarm or sensor evidenc
 ### 配方限值
 
 每个点位的 `low` 和 `high` 必须同时填写，或同时留空。留空点位继续保留原始读数和连续趋势，系统不会把它的趋势升级为越限证据或根因候选。诊断和报告会列出待工程师确认的点位。导入保存的映射快照决定本案使用的限值，后续修改模板不会改写历史案例。
+
+传感器证据的 `limit_assessment` 取值为 `exceeded`、`within_limits` 或 `no_limits`。连续变化全程处于配方带内时，时间线保留变化方向和实测值。越限判据使用严格越过上下限的读数，跨点位越限重叠按相同采样时刻统计。

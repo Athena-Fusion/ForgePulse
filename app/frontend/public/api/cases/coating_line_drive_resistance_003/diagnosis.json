@@ -139,6 +139,7 @@
       "source": "alarms.csv",
       "source_ref": null,
       "alarm_status": "active",
+      "limit_assessment": null,
       "summary": "DRV-410 warning alarm: Drive current above normal operating range",
       "timestamp": "2026-08-22T09:04:30+08:00",
       "field": null,
@@ -149,6 +150,7 @@
       "source": "alarms.csv",
       "source_ref": null,
       "alarm_status": "active",
+      "limit_assessment": null,
       "summary": "TEN-204 major alarm: Web tension oscillation exceeds warning band",
       "timestamp": "2026-08-22T09:08:20+08:00",
       "field": null,
@@ -159,6 +161,7 @@
       "source": "alarms.csv",
       "source_ref": null,
       "alarm_status": "active",
+      "limit_assessment": null,
       "summary": "QCS-318 warning alarm: Coating thickness drift detected by inline inspection",
       "timestamp": "2026-08-22T09:18:40+08:00",
       "field": null,
@@ -169,6 +172,7 @@
       "source": "alarms.csv",
       "source_ref": null,
       "alarm_status": "recovered",
+      "limit_assessment": null,
       "summary": "DRV-410 报警已解除: Drive current above normal operating range",
       "timestamp": "2026-08-22T09:24:10+08:00",
       "field": null,
@@ -179,6 +183,7 @@
       "source": "alarms.csv",
       "source_ref": null,
       "alarm_status": "recovered",
+      "limit_assessment": null,
       "summary": "TEN-204 报警已解除: Web tension oscillation exceeds warning band",
       "timestamp": "2026-08-22T09:26:30+08:00",
       "field": null,
@@ -189,6 +194,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "web_tension_n above threshold at 138.1",
       "timestamp": "2026-08-22T09:12:00+08:00",
       "field": "web_tension_n",
@@ -199,6 +205,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "web_tension_n sustained upward drift, peak 138.1 (Δ+17.3)",
       "timestamp": "2026-08-22T09:12:00+08:00",
       "field": "web_tension_n",
@@ -209,6 +216,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "web_tension_n sustained downward drift, trough 120.5 (Δ-17.6)",
       "timestamp": "2026-08-22T09:30:00+08:00",
       "field": "web_tension_n",
@@ -219,6 +227,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "drive_current_a above threshold at 15.2",
       "timestamp": "2026-08-22T09:12:00+08:00",
       "field": "drive_current_a",
@@ -229,6 +238,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "drive_current_a sustained upward drift, peak 15.2 (Δ+3.3)",
       "timestamp": "2026-08-22T09:12:00+08:00",
       "field": "drive_current_a",
@@ -239,6 +249,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "drive_current_a sustained downward drift, trough 11.8 (Δ-3.4)",
       "timestamp": "2026-08-22T09:28:00+08:00",
       "field": "drive_current_a",
@@ -249,6 +260,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "thickness_um above threshold at 105.3",
       "timestamp": "2026-08-22T09:20:00+08:00",
       "field": "thickness_um",
@@ -259,6 +271,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "thickness_um sustained upward drift, peak 105.3 (Δ+4.7)",
       "timestamp": "2026-08-22T09:20:00+08:00",
       "field": "thickness_um",
@@ -269,6 +282,7 @@
       "source": "sensor_readings.csv",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": "exceeded",
       "summary": "thickness_um sustained downward drift, trough 100.6 (Δ-4.7)",
       "timestamp": "2026-08-22T09:30:00+08:00",
       "field": "thickness_um",
@@ -279,6 +293,7 @@
       "source": "sop_drive_tension.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "SOP section 'Overview' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -289,6 +304,7 @@
       "source": "sop_drive_tension.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "SOP section 'DRV-410 Drive Current Above Normal Range' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -299,6 +315,7 @@
       "source": "sop_drive_tension.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "SOP section 'TEN-204 Web Tension Oscillation' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -309,6 +326,7 @@
       "source": "sop_drive_tension.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "SOP section 'QCS-318 Thickness Drift' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -319,6 +337,7 @@
       "source": "sop_drive_tension.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "SOP section 'Roller Contamination Response' is relevant to observed anomalies.",
       "timestamp": null,
       "field": null,
@@ -329,6 +348,7 @@
       "source": "maintenance_records.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "Maintenance record M-2026-103: Line: cell coating line A",
       "timestamp": null,
       "field": null,
@@ -339,6 +359,7 @@
       "source": "maintenance_records.md",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "Maintenance record M-2026-078: Line: cell coating line C",
       "timestamp": null,
       "field": null,
@@ -349,6 +370,7 @@
       "source": "交班记录",
       "source_ref": null,
       "alarm_status": null,
+      "limit_assessment": null,
       "summary": "Drive current began rising steadily around 09:04. Web tension became unstable shortly after. Visual inspection of roller surfaces suggested coating material buildup. Thickness started drifting at 09:18.",
       "timestamp": null,
       "field": null,
@@ -360,7 +382,7 @@
       "candidate_id": "RC-001",
       "title": "Drive current resistance from roller surface contamination",
       "title_zh": "辊面污染导致机械阻力与驱动电流升高",
-      "confidence": 0.94,
+      "confidence": 0.93,
       "priority": "high",
       "evidence_ids": [
         "EV-001",
@@ -386,14 +408,14 @@
         "sensor_correlation": 1.0,
         "sop_match": 1.0,
         "maintenance_similarity": 1.0,
-        "operator_note_match": 0.417,
-        "total": 0.942
+        "operator_note_match": 0.292,
+        "total": 0.929
       },
       "fault_mode_id": "FM-004",
       "diagnostic_role": "equipment_cause",
-      "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 42% evidence.",
+      "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 29% evidence.",
       "missing_evidence": [],
-      "evidence_match_score": 94.0
+      "evidence_match_score": 93.0
     },
     {
       "candidate_id": "RC-002",
@@ -420,12 +442,12 @@
         "sensor_correlation": 1.0,
         "sop_match": 1.0,
         "maintenance_similarity": 1.0,
-        "operator_note_match": 0.138,
+        "operator_note_match": 0.103,
         "total": 0.82
       },
       "fault_mode_id": "FM-002",
       "diagnostic_role": "coupled_secondary_factor",
-      "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 14% evidence.",
+      "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 10% evidence.",
       "missing_evidence": [],
       "evidence_match_score": 82.0
     }
@@ -434,7 +456,7 @@
     "candidate_id": "RC-001",
     "title": "Drive current resistance from roller surface contamination",
     "title_zh": "辊面污染导致机械阻力与驱动电流升高",
-    "confidence": 0.94,
+    "confidence": 0.93,
     "priority": "high",
     "evidence_ids": [
       "EV-001",
@@ -460,14 +482,14 @@
       "sensor_correlation": 1.0,
       "sop_match": 1.0,
       "maintenance_similarity": 1.0,
-      "operator_note_match": 0.417,
-      "total": 0.942
+      "operator_note_match": 0.292,
+      "total": 0.929
     },
     "fault_mode_id": "FM-004",
     "diagnostic_role": "equipment_cause",
-    "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 42% evidence.",
+    "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 29% evidence.",
     "missing_evidence": [],
-    "evidence_match_score": 94.0
+    "evidence_match_score": 93.0
   },
   "contributing_factors": [
     {
@@ -495,12 +517,12 @@
         "sensor_correlation": 1.0,
         "sop_match": 1.0,
         "maintenance_similarity": 1.0,
-        "operator_note_match": 0.138,
+        "operator_note_match": 0.103,
         "total": 0.82
       },
       "fault_mode_id": "FM-002",
       "diagnostic_role": "coupled_secondary_factor",
-      "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 14% evidence.",
+      "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 10% evidence.",
       "missing_evidence": [],
       "evidence_match_score": 82.0
     }
@@ -531,12 +553,12 @@
         "sensor_correlation": 1.0,
         "sop_match": 1.0,
         "maintenance_similarity": 1.0,
-        "operator_note_match": 0.2,
+        "operator_note_match": 0.05,
         "total": 0.74
       },
       "fault_mode_id": "FM-005",
       "diagnostic_role": "quality_effect",
-      "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 20% evidence.",
+      "why_ranked": "Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 5% evidence.",
       "missing_evidence": [],
       "evidence_match_score": 74.0
     }
@@ -716,7 +738,7 @@
     {
       "state": "assess_evidence",
       "decision": "confirmed",
-      "reason": "Primary candidate has an evidence match score of 94/100."
+      "reason": "Primary candidate has an evidence match score of 93/100."
     }
   ],
   "evidence_links": [

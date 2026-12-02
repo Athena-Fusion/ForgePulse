@@ -4,6 +4,10 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from fastapi.responses import PlainTextResponse
+
+from . import __version__
+from .services.report_writer import render_markdown_report
 from .security import Principal, verify_api_key
 from .services import pilot_store as store
 from .services.case_loader import load_case_manifest, list_available_cases
@@ -148,7 +152,26 @@ def repairs(case_id: str, _: Principal = Depends(reader)):
 
 @router.put("/cases/{case_id}/repairs")
 def save_repair(case_id: str, repair: store.Repair, principal: Principal = Depends(writer)):
-    manifest = manifest_for(case_id)
     if repair.fault_mode_id and repair.fault_mode_id not in {m["fault_mode_id"] for m in _load_fault_modes()}:
         raise HTTPException(422, "未知故障模式")
-    return store.write_repair(case_id, manifest, repair, principal.key_id)
+    try:
+        diagnosis = diagnose(case_id, "off")
+        manifest = diagnosis.mapping_profile or load_case_manifest(case_id)
+    except FileNotFoundError:
+        raise HTTPException(404, "案例不存在")
+    primary = diagnosis.primary_root_cause
+    summary = {
+        "version": __version__, "status": diagnosis.diagnosis_status,
+        "primary": {"mode": primary.fault_mode_id, "title": primary.title_zh or primary.title,
+                    "score": primary.evidence_match_score} if primary else None,
+    }
+    report = render_markdown_report(diagnosis, origin=store.case_origin(case_id))
+    return store.write_repair(case_id, manifest, repair, principal.key_id, diagnosis_record=(summary, report))
+
+
+@router.get("/cases/{case_id}/repairs/{revision}/report", response_class=PlainTextResponse)
+def frozen_repair_report(case_id: str, revision: int, _: Principal = Depends(reader)):
+    report = store.saved_diagnosis_report(case_id, revision)
+    if report is None:
+        raise HTTPException(404, "该版维修记录没有留存诊断原文")
+    return PlainTextResponse(report, media_type="text/markdown")

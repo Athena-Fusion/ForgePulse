@@ -139,3 +139,24 @@ def test_saved_mapping_identifies_rehearsal_only_then_shared_use(tmp_path, monke
     pilot.import_incident(export())
     (shared,) = pilot_store.profiles()
     assert shared["rehearsal_only"] is False
+
+
+@pytest.mark.parametrize("with_alarm", [False, True])
+def test_in_band_ramp_is_visible_but_does_not_confirm_an_equipment_fault(tmp_path, monkeypatch, with_alarm):
+    monkeypatch.setenv("FORGEPULSE_PILOT_DB", str(tmp_path / "private.db"))
+    item = export(alarm_csv="时间,报警码" + ("\n2026-04-03 08:01,DRY-122" if with_alarm else ""))
+    for point, band in zip(item.profile.points.values(), ((80, 95), (110, 125)), strict=True):
+        point.low, point.high = band
+    diagnosis = pilot.diagnose(pilot.import_incident(item)["case_id"], "off")
+    observed = [ev for ev in diagnosis.evidence if ev.field]
+    assert {e.field for e in observed} == {"dryer_zone_2_temp_c", "web_tension_n"}
+    assert all(e.limit_assessment == "within_limits" and "CSV 行" in e.source_ref for e in observed)
+    ids = {e.id for e in observed}
+    assert all(t.severity == "info" for t in diagnosis.timeline if ids.intersection(t.evidence_ids))
+    assert all(not ids.intersection(c.evidence_ids) for c in diagnosis.root_cause_candidates)
+    assert "全段在配方限值内" in render_markdown_report(diagnosis)
+    if with_alarm:
+        assert diagnosis.primary_root_cause.score_breakdown.alarm_match == 1
+        assert diagnosis.primary_root_cause.score_breakdown.sensor_correlation == 0
+    else:
+        assert diagnosis.primary_root_cause is None and diagnosis.root_cause_candidates == []

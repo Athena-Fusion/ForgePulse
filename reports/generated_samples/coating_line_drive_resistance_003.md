@@ -1,5 +1,6 @@
 # Diagnosis Report: coating_line_drive_resistance_003
 
+**ForgePulse 版本**：0.4.10
 **案例来源**：注册样例
 **Diagnosis status:** `confirmed`
 
@@ -7,9 +8,9 @@
 Drive current elevation and web tension instability due to roller contamination. Primary root cause: Drive current resistance from roller surface contamination. Incident window: 2026-08-22T09:00:00+08:00 to 2026-08-22T09:30:00+08:00.
 
 ## Primary Root Cause
-**Drive current resistance from roller surface contamination** (evidence match: 94/100)
+**Drive current resistance from roller surface contamination** (evidence match: 93/100)
 
-Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 42% evidence.
+Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 29% evidence.
 
 ## Data Quality
 - Sensor rows: 16
@@ -48,22 +49,22 @@ Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator no
 ## Root Cause Candidates
 Evidence match points (0–100) summarize rule support. Weights: alarms 30, sensors 25, SOP 20, maintenance 15, shift notes 10. Secondary factors are capped at 82 and quality effects at 74. Insufficient or conflicting evidence caps the score at 49 or 59. No field probability calibration has been performed.
 ### RC-001: Drive current resistance from roller surface contamination
-- **Evidence match score**: 94/100 | **Priority**: high
+- **Evidence match score**: 93/100 | **Priority**: high
 - **Fault Mode**: FM-004
 - **Diagnostic Role**: equipment_cause
-- **Score Breakdown**: alarm=1.00, sensor=1.00, sop=1.00, maint=1.00, note=0.42 → total=0.94
+- **Score Breakdown**: alarm=1.00, sensor=1.00, sop=1.00, maint=1.00, note=0.29 → total=0.93
 - **Evidence**: EV-001, EV-002, EV-006, EV-007, EV-008, EV-009, EV-012, EV-013, EV-014, EV-022, EV-016, EV-017, EV-018, EV-019, EV-020, EV-021
 - **Rationale**: Matched alarm codes: DRV-410, TEN-204. Anomalous sensor fields: drive_current_a, thickness_um, web_tension_n. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.
-- **Why Ranked**: Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 42% evidence.
+- **Why Ranked**: Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 29% evidence.
 
 ### RC-002: Web tension closed-loop response lag
 - **Evidence match score**: 82/100 | **Priority**: high
 - **Fault Mode**: FM-002
 - **Diagnostic Role**: coupled_secondary_factor
-- **Score Breakdown**: alarm=1.00, sensor=1.00, sop=1.00, maint=1.00, note=0.14 → total=0.82
+- **Score Breakdown**: alarm=1.00, sensor=1.00, sop=1.00, maint=1.00, note=0.10 → total=0.82
 - **Evidence**: EV-002, EV-006, EV-007, EV-008, EV-022, EV-016, EV-017, EV-018, EV-019, EV-020, EV-021
 - **Rationale**: Matched alarm codes: TEN-204. Anomalous sensor fields: web_tension_n. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.
-- **Why Ranked**: Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 14% evidence.
+- **Why Ranked**: Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 10% evidence.
 
 ## Contributing Factors
 - **RC-002** Web tension closed-loop response lag (evidence match 82/100)
@@ -209,7 +210,7 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 ## Agent Decisions
 - **load** -> `continue`: All required case resources were loaded.
 - **validate** -> `continue`: Case data passed quality checks without warnings.
-- **assess_evidence** -> `confirmed`: Primary candidate has an evidence match score of 94/100.
+- **assess_evidence** -> `confirmed`: Primary candidate has an evidence match score of 93/100.
 
 
 ## Postmortem Summary

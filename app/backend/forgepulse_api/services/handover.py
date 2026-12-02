@@ -12,7 +12,7 @@ TERMS = {
 }
 NEGATIVE = re.compile(r"(未见|并无|未再|未发现|未出现|无明显|没有|没见|没出现|没异常|不再|并未|未(?:偏|过|下降|升高|降低|波动|报警|超|发生|发现)|排除|无(?!法|规律|规则)|正常|平稳)")
 UNCERTAIN = re.compile(r"疑似|怀疑|待查|待核|可能|不确定|未确认|未排除|不排除|未能排除|不能排除|无法排除|无法确认|待确认|待检查|是否|未证实|待证实|未核实|有待验证|若出现|如出现|风险|有可能")
-PERSISTING = re.compile(r"未恢复|没恢复|未解决|未消除|未回稳|未消失|仍不正常|恢复失败")
+PERSISTING = re.compile(r"未解除|未复位|未恢复|没恢复|未解决|未消除|未回稳|未消失|仍不正常|恢复失败")
 RECOVERY = re.compile(r"恢复|已复位|已消除|回稳|已解决|已消失|已消退")
 OBSERVED = re.compile(r"异常|故障|超温|波动|抖动|跳动|振荡|摆动|偏[高低]|过[高低]|不稳|滞后|下降|升高|降低|漂移|温漂|不足|报警|跳变|未达标|粘|污染|脏|条纹|超[限差]|断带|松带|不均|偏差|过载|突升|失稳")
 ACTION = re.compile(r"检查|清辊|擦辊|更换|复位|校验|调整|换卷|换料")
@@ -25,11 +25,13 @@ CONDITIONAL = re.compile(r"如果|假如|一旦|若|如(?:有|遇|发现|出现|
 INSTRUCTION = re.compile(
     r"预防|防止|避免|(?:请|建议|务必|需要|下班需)(?:先|重点|继续)?"
     r"(?:检查|排查|核对|记录|观察|确认|关注|留意)|^(?:注意|留意|关注)(?!到)"
+    r"|^(?:排查|核对|检查|记录)(?!发现|到|显示|表明|中|上|可见|确认|后发现|时发现)"
 )
 MISSING_MEASUREMENT = re.compile(
     r"(?:读数|采样|数据|记录)(?:缺失|缺测|未提供|未收到)|(?:无|没有|暂无)(?:有效)?(?:读数|数据|采样)(?:$|可供|可用)"
     r"|未收到.*(?:记录|数据|原件)$"
 )
+OUTSIDE_NORMAL = re.compile(r"(?:低于|高于|超出|偏离)(?:了)?(?:正常|常规)(?:值|范围|区间|上限|下限|水平)?")
 NEGATED_EVENT = re.compile(r"(?:未收到|没收到|未触发|未报出|未上报).*报警|(?:尚未|未能|未|没有)复现")
 ZERO_COUNT = re.compile(r"(?:数(?:量)?)?(?:为|是|[：:])(?:零|0)(?![.\d])")
 SIGNAL_CHANGE = r"(?:持续|仍然|明显|仍|有)?(?:" + OBSERVED.pattern + ")"
@@ -58,8 +60,55 @@ _EN_PERSISTING = re.compile(r"\bnot (?:yet )?(?:stable|normal|recovered|cleared|
 _EN_CLAUSE = re.compile(r"\b(?:but|whereas|while)\b|,|\band (?=[\w -]{1,64} (?:rose|fell|dropped|increased|decreased)\b)", re.I)
 
 
-def english_observed_text(note: str) -> str:
-    accepted = []
+EN_SUBJECTS = {
+    "FM-001": r"temperature(?:s)?|dryer|oven|heater|thermal",
+    "FM-002": r"tension|dancer",
+    "FM-003": r"fan(?:s)?|airflow|air flow|exhaust",
+    "FM-004": r"drive current|motor current|roller(?:s)?|mechanical resistance",
+    "FM-005": r"thickness",
+}
+_CHINESE = re.compile(r"[\u3400-\u9fff]")
+
+
+_ZONE_NUMBER = r"(?:\d+|[一二两三四五六七八九十百零〇]+)"
+_EN_ZONE = r"(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)"
+_ZONE_CLAIM = re.compile(
+    rf"(?:第?({_ZONE_NUMBER}(?:[、和及与]{_ZONE_NUMBER})*)[区段])"
+    rf"|(?:\bzones?\s*#?\s*({_EN_ZONE}(?:(?:\s+and\s+|\s*/\s*){_EN_ZONE})*)\b)"
+    r"|(?:\bZ(\d+)\b)", re.I,
+)
+
+
+def _only_other_zones(text: str) -> bool:
+    zones = [next(part for part in match.groups() if part is not None)
+             for match in _ZONE_CLAIM.finditer(text)]
+    return bool(zones) and not any(
+        part.strip().casefold() in {"二", "两", "two"} or re.fullmatch(r"0*2", part.strip())
+        for zone in zones for part in re.split(r"[、和及与/]|\s+and\s+", zone, flags=re.I)
+    )
+
+
+def language_sections(note: str):
+    """Preserve punctuation and join adjacent fragments from the same language."""
+    fragments = re.split(r"(?<=[，,。；;！？!?\n])|(?<=\.)(?=\s|[\u3400-\u9fff])", note)
+    parts = []
+    chinese = None
+    for part in fragments:
+        if not part.strip():
+            if parts:
+                parts.append(part)
+            continue
+        current = bool(_CHINESE.search(part))
+        if parts and current != chinese:
+            yield chinese, "".join(parts).strip()
+            parts = []
+        chinese = current
+        parts.append(part)
+    if parts:
+        yield chinese, "".join(parts).strip()
+
+
+def english_findings(note: str, point_aliases: dict[str, list[str]]):
     for sentence in re.split(r"(?<=[.!?;])\s*|\n+", note):
         if sentence.endswith("?") or _EN_HYPOTHETICAL.search(sentence):
             continue
@@ -68,9 +117,15 @@ def english_observed_text(note: str) -> str:
                 continue
             finding = _EN_ABNORMAL_RANGE.sub(r"\1 range", clause)
             finding = _EN_PERSISTING.sub("unstable", finding)
-            if not _EN_NEGATIVE.search(finding) and _EN_CHANGE.search(finding):
-                accepted.append(clause)
-    return " ".join(accepted)
+            if _EN_NEGATIVE.search(finding) or not _EN_CHANGE.search(finding):
+                continue
+            for mode, subject in EN_SUBJECTS.items():
+                names = [subject, *(re.escape(alias) for alias in point_aliases.get(mode, []))]
+                if not re.search(r"(?<!\w)(?:" + "|".join(names) + r")(?!\w)", clause, re.I):
+                    continue
+                if mode == "FM-001" and _only_other_zones(clause):
+                    continue
+                yield mode, clause
 
 
 def _low_drive_current_only(clause: str, aliases: list[str]) -> bool:
@@ -96,6 +151,19 @@ def _handover_clauses(note: str):
         yield raw
 
 
+def _equipment_clauses(note: str, subject: str):
+    transition = re.compile(r"(?:随后|接着|后)(?=" + subject + ")", re.I)
+    for clause in _handover_clauses(note):
+        start = 0
+        for match in transition.finditer(clause):
+            prefix = clause[start:match.end()]
+            if (re.search(subject, prefix, re.I) and not CONDITIONAL.search(prefix)
+                    and (ACTION.search(prefix) or OBSERVED.search(prefix) or RECOVERY.search(prefix) or NEGATIVE.search(prefix))):
+                yield prefix
+                start = match.end()
+        yield clause[start:]
+
+
 @dataclass(frozen=True)
 class Observation:
     text: str
@@ -111,14 +179,14 @@ def recognize(note: str, point_aliases: dict[str, list[str]] | None = None) -> l
     vocabulary = sorted(subjects, key=len, reverse=True)
     subject = "|".join(map(re.escape, vocabulary))
     clauses = re.sub(r"(正常|异常|偏高|偏低|波动|平稳|恢复|下降|升高|超限)(?:而|且)?(?=" + subject + ")", r"\1，", note)
-    for raw in _handover_clauses(clauses):
+    for raw in _equipment_clauses(clauses, subject):
         clause = raw.strip()
         if not clause or not re.search(r"[\u3400-\u9fff]", clause):
             continue
         # A cross-web profile does not measure scalar tension-loop response.
         signal_text = re.sub(TENSION_PROFILE, " ", clause)
         modes = tuple(mode for mode, words in terms.items() if any(word.casefold() in signal_text.casefold() for word in words))
-        if "FM-001" in modes and re.search(r"一区|1区|一段|zone\s*1\b", clause, re.I) and not re.search(r"二区|2区|二段|zone\s*2\b", clause, re.I):
+        if "FM-001" in modes and _only_other_zones(clause):
             modes = tuple(mode for mode in modes if mode != "FM-001")
         surface = WEB_DEFECT.search(clause)
         if (clause.endswith(("?", "？")) or UNCERTAIN.search(clause)
@@ -131,11 +199,11 @@ def recognize(note: str, point_aliases: dict[str, list[str]] | None = None) -> l
             state = "异常持续"
         elif RECOVERY.search(clause):
             state = "恢复记录"
-        elif NEGATIVE.search(clause) or NEGATED_EVENT.search(clause) or (surface and ZERO_COUNT.match(clause[surface.end():])):
+        elif NEGATIVE.search(OUTSIDE_NORMAL.sub("超差", clause)) or NEGATED_EVENT.search(clause) or (surface and ZERO_COUNT.match(clause[surface.end():])):
             state = "未见异常"
         elif surface and SURFACE_INSTRUCTION.search(clause) and not SURFACE_FINDING.search(clause):
             state = "操作记录"
-        elif OBSERVED.search(clause) or surface:
+        elif OBSERVED.search(clause) or OUTSIDE_NORMAL.search(clause) or surface:
             state = "异常描述"
         elif ACTION.search(clause):
             state = "操作记录"

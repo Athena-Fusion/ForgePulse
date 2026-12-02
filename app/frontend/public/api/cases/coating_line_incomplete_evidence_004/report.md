@@ -1,5 +1,6 @@
 # Diagnosis Report: coating_line_incomplete_evidence_004
 
+**ForgePulse 版本**：0.4.10
 **案例来源**：注册样例
 **Diagnosis status:** `insufficient_evidence`
 

@@ -104,11 +104,13 @@ def analyze_sensor_data(rows: list[dict[str, str]], thresholds: dict | None = No
         for side, violations in violations_by_side.items():
             if not violations:
                 continue
+            # Correlation uses actual simultaneous excursions, not the entire ramp.
             times.update(item["timestamp"] for item in violations)
             extreme_value = max if side == "high" else min
             anomalies.append({
                 "field": field,
                 "type": "threshold_violation",
+                "limit_assessment": "exceeded",
                 "threshold_low": band["low"],
                 "threshold_high": band["high"],
                 "violation_count": len(violations),
@@ -136,8 +138,16 @@ def analyze_sensor_data(rows: list[dict[str, str]], thresholds: dict | None = No
                     strongest[sign] = (delta, run_start, i)
         for sign, (delta, start, end) in strongest.items():
             extreme = "peak" if sign > 0 else "trough"
+            if band is None:
+                assessment = "no_limits"
+            elif all(band["low"] <= value <= band["high"] for value in (vals[start], vals[end])):
+                # The run is strictly monotonic, so its endpoints bound every reading.
+                assessment = "within_limits"
+            else:
+                assessment = "exceeded"
             anomalies.append({
                 "field": field,
+                "limit_assessment": assessment,
                 "type": "sustained_drift_up" if sign > 0 else "sustained_drift_down",
                 "start_value": vals[start],
                 "start_ts": samples[start][1],
@@ -145,7 +155,6 @@ def analyze_sensor_data(rows: list[dict[str, str]], thresholds: dict | None = No
                 "delta": round(delta, 2),
                 f"{extreme}_ts": samples[end][1],
             })
-            times.update(sample[1] for sample in samples[start:end + 1])
 
     pairs = [
         ("dryer_zone_2_temp_c", "thickness_um", "thickness_drift_correlated_with_temperature"),

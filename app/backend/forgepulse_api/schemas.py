@@ -26,6 +26,7 @@ class Evidence(BaseModel):
     source: str
     source_ref: str | None = None
     alarm_status: str | None = None
+    limit_assessment: Literal["within_limits", "exceeded", "no_limits"] | None = None
     summary: str
     timestamp: str | None = None
     field: str | None = None

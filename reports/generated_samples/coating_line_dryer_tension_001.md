@@ -1,5 +1,6 @@
 # Diagnosis Report: coating_line_dryer_tension_001
 
+**ForgePulse 版本**：0.4.10
 **案例来源**：注册样例
 **Diagnosis status:** `confirmed`
 
@@ -9,7 +10,7 @@ Coating line dryer temperature deviation with web tension oscillation. Primary r
 ## Primary Root Cause
 **Dryer zone 2 temperature control loop instability** (evidence match: 91/100)
 
-Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 13% evidence.
+Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 9% evidence.
 
 ## Data Quality
 - Sensor rows: 11
@@ -50,19 +51,19 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 - **Evidence match score**: 91/100 | **Priority**: high
 - **Fault Mode**: FM-001
 - **Diagnostic Role**: equipment_cause
-- **Score Breakdown**: alarm=1.00, sensor=1.00, sop=1.00, maint=1.00, note=0.13 → total=0.91
+- **Score Breakdown**: alarm=1.00, sensor=1.00, sop=1.00, maint=1.00, note=0.09 → total=0.91
 - **Evidence**: EV-002, EV-005, EV-006, EV-007, EV-020, EV-015, EV-017, EV-018, EV-019
 - **Rationale**: Matched alarm codes: DRY-122. Anomalous sensor fields: dryer_zone_2_temp_c. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.
-- **Why Ranked**: Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 13% evidence.
+- **Why Ranked**: Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 100%, and operator note 9% evidence.
 
 ### RC-002: Web tension closed-loop response lag
 - **Evidence match score**: 82/100 | **Priority**: high
 - **Fault Mode**: FM-002
 - **Diagnostic Role**: coupled_secondary_factor
-- **Score Breakdown**: alarm=1.00, sensor=1.00, sop=1.00, maint=0.50, note=0.14 → total=0.82
+- **Score Breakdown**: alarm=1.00, sensor=1.00, sop=1.00, maint=0.50, note=0.07 → total=0.82
 - **Evidence**: EV-001, EV-008, EV-009, EV-010, EV-020, EV-016, EV-017, EV-018
 - **Rationale**: Matched alarm codes: TEN-204. Anomalous sensor fields: web_tension_n. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.
-- **Why Ranked**: Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 50%, and operator note 14% evidence.
+- **Why Ranked**: Ranked from alarm 100%, sensor 100%, SOP 100%, maintenance 50%, and operator note 7% evidence.
 
 ## Contributing Factors
 - **RC-002** Web tension closed-loop response lag (evidence match 82/100)

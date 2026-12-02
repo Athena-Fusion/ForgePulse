@@ -11,6 +11,7 @@ export interface Evidence {
   source: string;
   source_ref?: string | null;
   alarm_status?: string | null;
+  limit_assessment?: "within_limits" | "exceeded" | "no_limits" | null;
   summary: string;
   timestamp?: string;
   field?: string;

@@ -79,6 +79,9 @@ def database():
             );
             CREATE TABLE IF NOT EXISTS rehearsal_cases (case_id TEXT PRIMARY KEY);
             CREATE TABLE IF NOT EXISTS pilot_migrations (name TEXT PRIMARY KEY);
+            CREATE TABLE IF NOT EXISTS repair_reports (
+                digest TEXT PRIMARY KEY, report TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS repairs (
                 case_id TEXT NOT NULL, revision INTEGER NOT NULL, body TEXT NOT NULL,
                 line TEXT NOT NULL, station TEXT NOT NULL, recorded TEXT NOT NULL, author TEXT NOT NULL,
@@ -157,20 +160,39 @@ def entry(row):
                 **json.loads(row["body"]))
 
 
-def write_repair(case_id, manifest, repair: Repair, author):
-    body = encode(repair.model_dump(exclude={"expected_revision"}))
+def write_repair(case_id, manifest, repair: Repair, author, *, diagnosis_record=None):
+    fields = repair.model_dump(exclude={"expected_revision"})
     with database() as db:
         db.execute("BEGIN IMMEDIATE")
         row = db.execute("SELECT * FROM repairs WHERE case_id=? ORDER BY revision DESC LIMIT 1", (case_id,)).fetchone()
         revision = row["revision"] if row else 0
-        if row and row["author"] == author and row["body"] == body and repair.expected_revision in (revision-1, revision):
-            return entry(row)
+        if row and row["author"] == author and repair.expected_revision in (revision - 1, revision):
+            previous = json.loads(row["body"])
+            previous.pop("diagnosis_at_save", None)
+            if fields == previous:
+                return entry(row)
         if repair.expected_revision != revision:
             raise Conflict("记录已被其他工程师更新，请读取最新版本后再保存")
+        if diagnosis_record is not None:
+            summary, report = diagnosis_record
+            fingerprint = digest(report)
+            db.execute("INSERT OR IGNORE INTO repair_reports VALUES (?, ?)", (fingerprint, report))
+            fields["diagnosis_at_save"] = {**summary, "report_sha256": fingerprint}
+        body = encode(fields)
         now = datetime.now(timezone.utc).isoformat()
         db.execute("INSERT INTO repairs VALUES (?, ?, ?, ?, ?, ?, ?)",
                    (case_id, revision+1, body, manifest["line"], manifest["station"], now, author))
         return dict(case_id=case_id, revision=revision+1, recorded=now, **json.loads(body))
+
+
+def saved_diagnosis_report(case_id: str, revision: int) -> str | None:
+    with database() as db:
+        row = db.execute("""
+            SELECT s.report FROM repairs r JOIN repair_reports s
+              ON s.digest = json_extract(r.body, '$.diagnosis_at_save.report_sha256')
+            WHERE r.case_id = ? AND r.revision = ?
+        """, (case_id, revision)).fetchone()
+        return row["report"] if row else None
 
 
 def latest_repair(case_id):

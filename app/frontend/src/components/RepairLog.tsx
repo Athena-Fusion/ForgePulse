@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ApiError, AuthenticationRequired, pilotRequest } from "../lib/api";
+import { ApiError, AuthenticationRequired, downloadRepairReport, pilotRequest } from "../lib/api";
 import type { Config } from "../lib/pilot";
 import { ErrorBanner, Loading } from "./Feedback";
 
@@ -84,6 +84,7 @@ export function RepairLog({
   const [conflicts, setConflicts] = useState<Field[]>([]);
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const reportRequest = useRef<AbortController | null>(null);
   const saveRequest = useRef<AbortController | null>(null);
   const path = "/cases/" + encodeURIComponent(caseId) + "/repairs";
   useEffect(() => {
@@ -113,8 +114,23 @@ export function RepairLog({
     return () => {
       controller.abort();
       saveRequest.current?.abort();
+      reportRequest.current?.abort();
     };
   }, [path, apiKey, attempt, onUnauthorized]);
+
+  async function exportSavedReport(revision: number) {
+    reportRequest.current?.abort();
+    const controller = new AbortController();
+    reportRequest.current = controller;
+    setError("");
+    try {
+      await downloadRepairReport(caseId, revision, { apiKey, signal: controller.signal });
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      if (err instanceof AuthenticationRequired) onUnauthorized();
+      else setError(err instanceof Error ? err.message : "诊断原文下载失败");
+    }
+  }
 
   async function refreshRepair(keepEdits: boolean) {
     if (!log || busy) return;
@@ -249,6 +265,8 @@ export function RepairLog({
                       {item.status === "confirmed" ? "已确认" : "待查"}
                     </summary>
                     <RecordText entry={item} modes={modes} />
+                    {item.diagnosis_at_save && <button type="button" className="pilot-link"
+                      onClick={() => void exportSavedReport(item.revision)}>下载该版诊断原文</button>}
                   </details>
                 ))}
               </div>

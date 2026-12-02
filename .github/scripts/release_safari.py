@@ -49,7 +49,9 @@ def main():
         wait.until(ec.visibility_of_element_located((By.CSS_SELECTOR, ".mapping-snapshot summary")))
         click("维修记录与相似案例")
         wait.until(ec.text_to_be_present_in_element_value((By.XPATH, "//label[contains(.,'记录工程师')]/input"), "Safari 验收"))
-        print("Live import, repair save and reopen passed", flush=True)
+        wait.until(ec.element_to_be_clickable((By.CSS_SELECTOR, ".repair-history summary"))).click()
+        wait.until(ec.element_to_be_clickable((By.XPATH, "//button[normalize-space(.)='下载该版诊断原文']")))
+        print("Live import, repair save, reopen and archived report control passed", flush=True)
 
 
 if __name__ == "__main__":

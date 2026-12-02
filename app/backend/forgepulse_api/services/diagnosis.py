@@ -25,7 +25,7 @@ from forgepulse_api.services.case_loader import (
     CaseValidationError,
     load_case_data,
 )
-from forgepulse_api.services.handover import TENSION_PROFILE, english_observed_text, recognize
+from forgepulse_api.services.handover import TENSION_PROFILE, english_findings, language_sections, recognize
 from forgepulse_api.services.model_provider import get_model_provider
 from forgepulse_api.services.alarm_parser import parse_alarms
 from forgepulse_api.services.sensor_analyzer import analyze_sensor_data
@@ -49,7 +49,6 @@ def _build_evidence_and_timeline(
     sensor_results: dict,
     retrieval: dict,
     files: dict,
-    unbounded: set[str],
 ) -> tuple[list[Evidence], list[TimelineEvent], dict[str, str]]:
     evidence_list: list[Evidence] = []
     timeline: list[TimelineEvent] = []
@@ -81,6 +80,7 @@ def _build_evidence_and_timeline(
 
     for anomaly in sensor_results.get("anomalies", []):
         field = anomaly["field"]
+        assessment = anomaly["limit_assessment"]
         if anomaly["type"] == "threshold_violation":
             worst = anomaly["worst_violation"]
             threshold_sides[next_id()] = worst["direction"]
@@ -99,15 +99,16 @@ def _build_evidence_and_timeline(
             summary = f"{field} sustained {direction} drift, {extreme} {value} (Δ{delta})"
             title = f"{field} reached {extreme}"
             detail = f"{field} drifted {direction} to {value} (Δ{delta})."
-            if field in unbounded:
-                summary = f"{field} 实测{'上升' if rising else '下降'} {abs(anomaly['delta']):g}，配方限值待确认"
+            if assessment != "exceeded":
+                limits = "配方限值待确认" if assessment == "no_limits" else "全段在配方限值内"
+                summary = f"{field} 实测{'上升' if rising else '下降'} {abs(anomaly['delta']):g}，{limits}"
                 title = f"{field} 实测趋势"
                 detail = summary
         evidence = Evidence(
             id=next_id(), source=files["sensors"], field=field,
-            timestamp=ts, value=str(value), summary=summary,
+            timestamp=ts, value=str(value), summary=summary, limit_assessment=assessment,
         )
-        record(evidence, title, detail, "info" if field in unbounded else "major")
+        record(evidence, title, detail, "major" if assessment == "exceeded" else "info")
 
     # SOP match evidence – use actual filename from retrieval
     for match in retrieval.get("sop_matches", []):
@@ -270,11 +271,10 @@ def _build_root_causes(
     evidence_list: list[Evidence],
     manifest: dict,
     fault_modes: list[dict],
-    unbounded: set[str],
 ) -> tuple[list[RootCauseCandidate], list[str]]:
     """Build root cause candidates from fault mode matching + evidence."""
     alarm_codes = [e["alarm_code"] for e in alarm_events]
-    sensor_evidence = [item for item in evidence_list if item.field and item.field not in unbounded]
+    sensor_evidence = [item for item in evidence_list if item.field and item.limit_assessment == "exceeded"]
     operator_note = manifest.get("operator_note", "")
 
     points = manifest.get("mapping_profile", {}).get("points", {})
@@ -282,23 +282,22 @@ def _build_root_causes(
         mode["fault_mode_id"]: [points[f]["column"] for f in mode.get("primary_sensor_fields", []) if f in points]
         for mode in fault_modes
     }
-    observations = recognize(operator_note, point_aliases)
     support: dict[str, list[str]] = {}
-    if observations:
-        for observation in observations:
+    english: dict[str, dict[str, list[str]]] = {}
+    for chinese, section in language_sections(operator_note):
+        if chinese:
+            for observation in recognize(section, point_aliases):
+                eid = f"EV-{len(evidence_list) + 1:03d}"
+                evidence_list.append(Evidence(id=eid, source="交班记录", value=observation.state, summary=observation.text))
+                if observation.state in {"异常描述", "异常持续"}:
+                    for mode in observation.modes:
+                        support.setdefault(mode, []).append(eid)
+        else:
             eid = f"EV-{len(evidence_list) + 1:03d}"
-            evidence_list.append(Evidence(
-                id=eid, source="交班记录", value=observation.state, summary=observation.text,
-            ))
-            if observation.state in {"异常描述", "异常持续"}:
-                for mode in observation.modes:
-                    support.setdefault(mode, []).append(eid)
-        # Chinese clauses are already evaluated with their polarity.
-        operator_note = ""
-    elif operator_note.strip():
-        note_id = f"EV-{len(evidence_list) + 1:03d}"
-        evidence_list.append(Evidence(id=note_id, source="交班记录", summary=operator_note))
-        operator_note = english_observed_text(operator_note)
+            evidence_list.append(Evidence(id=eid, source="交班记录", summary=section))
+            for mode, finding in english_findings(section, point_aliases):
+                english.setdefault(mode, {}).setdefault(eid, []).append(finding)
+
     # Map helpers
     def ev_ids_for_codes(*codes: str) -> list[str]:
         code_set = set(codes)
@@ -341,14 +340,16 @@ def _build_root_causes(
         sop_matches, maintenance_matches = _candidate_retrieval_matches(fm, retrieval)
 
         # Compute score breakdown using candidate-specific retrieval evidence.
+        mode = fm["fault_mode_id"]
+        english_notes = english.get(mode, {})
         score = _compute_score(
             fm,
             alarm_codes,
             anomaly_fields,
             len(sop_matches),
             len(maintenance_matches),
-            operator_note,
-            bool(support.get(fm["fault_mode_id"])),
+            " ".join(finding for notes in english_notes.values() for finding in notes),
+            bool(support.get(mode)),
         )
 
         # Skip very low scores
@@ -359,7 +360,8 @@ def _build_root_causes(
         ev_ids = ev_ids_for_codes(*fm_alarms) + [item.id for item in matched_sensors]
 
         if score.operator_note_match:
-            ev_ids.extend(support[fm["fault_mode_id"]] if observations else [note_id])
+            ev_ids.extend(support.get(mode, []))
+            ev_ids.extend(english_notes)
 
         relevant_sop_titles = {item.get("section_title", "") for item in sop_matches}
         relevant_record_ids = {item.get("record_id", "") for item in maintenance_matches}
@@ -925,12 +927,14 @@ def _execute_diagnosis(
     unbounded = {field for field, band in (thresholds or {}).items() if band is None}
     sensor_results = analyze_sensor_data(sensor_rows, thresholds)
     anomalies = sensor_results["anomalies"]
-    anomaly_fields = [a["field"] for a in anomalies if a["field"] not in unbounded]
-    correlated_count = sum(not unbounded.intersection(pair["fields"]) for pair in sensor_results["correlated_findings"])
+    anomaly_fields = [a["field"] for a in anomalies if a["limit_assessment"] == "exceeded"]
+    correlated_count = len(sensor_results["correlated_findings"])
     signal_detail = (f"Detected {len(anomaly_fields)} anomalies across {len(set(anomaly_fields))} fields. "
                      f"Correlated findings: {correlated_count}.")
-    if unbounded:
-        signal_detail += f" 未设配方限值点位记录到 {len(anomalies) - len(anomaly_fields)} 段实测变化。"
+    for assessment, label in (("no_limits", "未设配方限值点位"), ("within_limits", "配方限值内")):
+        observed = sum(a["limit_assessment"] == assessment for a in anomalies)
+        if observed:
+            signal_detail += f" {label}记录到 {observed} 段实测变化。"
     process_steps.append(ProcessStep(
         step="Signal Anomaly Detection",
         status="completed",
@@ -959,9 +963,9 @@ def _execute_diagnosis(
     # Step 6: Root cause ranking
     fault_modes = _load_fault_modes()
     evidence_list, timeline, threshold_sides = _build_evidence_and_timeline(
-        alarm_events, sensor_results, retrieval, manifest["files"], unbounded)
+        alarm_events, sensor_results, retrieval, manifest["files"])
     all_candidates, directional_conflicts = _build_root_causes(
-        threshold_sides, supporting_alarms, retrieval, evidence_list, manifest, fault_modes, unbounded)
+        threshold_sides, supporting_alarms, retrieval, evidence_list, manifest, fault_modes)
     (
         diagnosis_status,
         primary_root_cause,

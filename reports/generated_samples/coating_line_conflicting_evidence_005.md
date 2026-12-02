@@ -1,5 +1,6 @@
 # Diagnosis Report: coating_line_conflicting_evidence_005
 
+**ForgePulse 版本**：0.4.10
 **案例来源**：注册样例
 **Diagnosis status:** `conflicting_evidence`
 
@@ -9,7 +10,7 @@ Dryer alarm conflicts with fan frequency evidence. Alarm and sensor evidence con
 ## Leading Candidate (Unconfirmed)
 **Dryer zone 2 temperature control loop instability** (evidence match: 59/100)
 
-Ranked from alarm 100%, sensor 0%, SOP 100%, maintenance 50%, and operator note 22% evidence.
+Ranked from alarm 100%, sensor 0%, SOP 100%, maintenance 50%, and operator note 13% evidence.
 
 ## Missing Evidence
 - primary sensor anomaly: dryer_zone_2_temp_c
@@ -48,20 +49,20 @@ Evidence match points (0–100) summarize rule support. Weights: alarms 30, sens
 - **Evidence match score**: 59/100 | **Priority**: high
 - **Fault Mode**: FM-001
 - **Diagnostic Role**: equipment_cause
-- **Score Breakdown**: alarm=1.00, sensor=0.00, sop=1.00, maint=0.50, note=0.22 → total=0.60
+- **Score Breakdown**: alarm=1.00, sensor=0.00, sop=1.00, maint=0.50, note=0.13 → total=0.59
 - **Evidence**: EV-001, EV-010, EV-007, EV-008, EV-009
 - **Rationale**: Matched alarm codes: DRY-122. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.
-- **Why Ranked**: Ranked from alarm 100%, sensor 0%, SOP 100%, maintenance 50%, and operator note 22% evidence.
+- **Why Ranked**: Ranked from alarm 100%, sensor 0%, SOP 100%, maintenance 50%, and operator note 13% evidence.
 - **Missing Evidence**: primary sensor anomaly: dryer_zone_2_temp_c
 
 ### RC-002: Fan inverter airflow frequency instability
-- **Evidence match score**: 44/100 | **Priority**: medium
+- **Evidence match score**: 43/100 | **Priority**: medium
 - **Fault Mode**: FM-003
 - **Diagnostic Role**: equipment_cause
-- **Score Breakdown**: alarm=0.00, sensor=1.00, sop=0.50, maint=0.50, note=0.12 → total=0.44
+- **Score Breakdown**: alarm=0.00, sensor=1.00, sop=0.50, maint=0.50, note=0.08 → total=0.43
 - **Evidence**: EV-003, EV-004, EV-005, EV-010, EV-008, EV-009
 - **Rationale**: Anomalous sensor fields: fan_frequency_hz. SOP sections provide relevant check procedures. Historical maintenance records show similar patterns.
-- **Why Ranked**: Ranked from alarm 0%, sensor 100%, SOP 50%, maintenance 50%, and operator note 12% evidence.
+- **Why Ranked**: Ranked from alarm 0%, sensor 100%, SOP 50%, maintenance 50%, and operator note 8% evidence.
 - **Missing Evidence**: primary alarm: AIR-305
 
 ## Evidence

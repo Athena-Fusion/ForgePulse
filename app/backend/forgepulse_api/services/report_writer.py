@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from forgepulse_api import __version__
 from forgepulse_api.schemas import Diagnosis
 from .diagnosis import _load_fault_modes
 from .reference_run import report_lines
@@ -13,6 +14,7 @@ def render_markdown_report(diagnosis: Diagnosis, *, origin: str | None = None, r
     lines = [
         f"# Diagnosis Report: {diagnosis.case_id}",
         "",
+        f"**ForgePulse 版本**：{__version__}",
         f"**案例来源**：{sources[origin]}",
         f"**Diagnosis status:** `{diagnosis.diagnosis_status}`",
         "",
@@ -22,14 +24,20 @@ def render_markdown_report(diagnosis: Diagnosis, *, origin: str | None = None, r
     ]
 
     if repair:
-        primary = diagnosis.primary_root_cause
+        snapshot = repair.get("diagnosis_at_save")
         mode = repair.get("fault_mode_id")
         mode_name = next((item["title_zh"] for item in _load_fault_modes() if item["fault_mode_id"] == mode), "")
         archived = f"{mode} · {mode_name}" if mode_name else (mode or "未选择故障模式")
-        candidate = f"{primary.fault_mode_id} · {primary.title_zh or primary.title}" if primary else "无首位候选"
+        if snapshot:
+            primary = snapshot["primary"]
+            candidate = f"{primary['mode']} · {primary['title']}（{primary['score']:g}/100）" if primary else "无首位候选"
+            context = [f"- 保存时的规则诊断：ForgePulse {snapshot['version']} · {snapshot['status']}",
+                       f"- 系统首位候选：{candidate}", f"- 当时诊断原文 SHA-256：{snapshot['report_sha256']}"]
+        else:
+            context = ["- 保存时的诊断：该历史版本未留存"]
         lines.extend([
             f"## 维修结果 · 第 {repair['revision']} 版",
-            f"- 系统首位候选：{candidate}",
+            *context,
             f"- 工程师归档故障模式：{archived}",
             f"- 调查状态：{'已确认' if repair['status'] == 'confirmed' else '待查'}",
             f"- 实际原因：{repair['cause'] or '根因待核验'}",

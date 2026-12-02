@@ -193,3 +193,38 @@ def test_export_reports_independent_repair_mode_and_latest_revision(plant, monke
     assert "维修结果 · 第 2 版" in revision and "- 工程师归档故障模式：未选择故障模式" in revision
     assert "维修结果 · 第 1 版" not in revision
     assert "**案例来源**：现场导入" in export_report(save(plant), engineer).body.decode()
+
+
+def test_repair_report_is_frozen_per_revision_and_retries_do_not_rewrite_it(plant, monkeypatch):
+    import hashlib
+    from fastapi import HTTPException
+    from forgepulse_api.security import Principal
+    from forgepulse_api.services.report_writer import render_markdown_report
+    case = save(plant)
+    actor = Principal("qa", "engineer", False)
+    repair = store.Repair(expected_revision=0, status="unresolved", cause="", action="观察原始记录",
+                          verification="复核下一班采样", engineer="王工")
+    original = pilot.save_repair(case, repair, actor)
+    first = pilot.frozen_repair_report(case, 1, actor).body
+    frozen = original["diagnosis_at_save"]
+    assert frozen["primary"] is None
+    assert hashlib.sha256(first).hexdigest() == frozen["report_sha256"]
+    assert plant.request_id.hex in first.decode()
+    changed = pilot.diagnose(case, "off")
+    changed.incident_summary = "新算法重新分析后的摘要"
+    monkeypatch.setattr(pilot, "diagnose", lambda *args: changed)
+    assert pilot.save_repair(case, repair, actor) == original
+    next_repair = repair.model_copy(update={"expected_revision":1, "verification":"另行检查传感器"})
+    next_saved = pilot.save_repair(case, next_repair, actor)
+    assert next_saved["diagnosis_at_save"]["report_sha256"] != frozen["report_sha256"]
+    assert pilot.frozen_repair_report(case, 1, actor).body == first
+    assert changed.incident_summary in pilot.frozen_repair_report(case, 2, actor).body.decode()
+
+    legacy = next_repair.model_copy(update={"expected_revision":2, "action":"旧版写入"})
+    old = store.write_repair(case, changed.mapping_profile, legacy, "qa")
+    assert "历史版本未留存" in render_markdown_report(changed, repair=old)
+    with pytest.raises(HTTPException) as missing:
+        pilot.frozen_repair_report(case, 3, actor)
+    assert missing.value.status_code == 404
+    with pytest.raises(HTTPException):
+        pilot.frozen_repair_report("unknown", 1, actor)

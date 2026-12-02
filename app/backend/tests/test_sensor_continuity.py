@@ -52,3 +52,15 @@ def test_short_and_borderline_cadences(times, drift_expected):
     kinds = {a["type"] for a in result["anomalies"]}
     assert ("sustained_drift_up" in kinds) == drift_expected
     assert "threshold_violation" in kinds
+
+
+def test_ramps_with_overlapping_times_but_separate_excursions_do_not_correlate():
+    rows = measured_rows([0, 10, 20, 30], [7, 9, 11, 13])
+    for row, value in zip(rows, [12, 10, 8, 6], strict=True):
+        row[THICKNESS] = value
+    result = analyze_sensor_data(rows, {f: {"low": 0, "high": 10} for f in (ZONE, THICKNESS)})
+    assert sum(a["type"].startswith("sustained") for a in result["anomalies"]) == 2
+    assert not result["correlated_findings"]
+    rows[2][THICKNESS] = 11
+    result = analyze_sensor_data(rows, {f: {"low": 0, "high": 10} for f in (ZONE, THICKNESS)})
+    assert "at 1 sample times" in result["correlated_findings"][0]["detail"]

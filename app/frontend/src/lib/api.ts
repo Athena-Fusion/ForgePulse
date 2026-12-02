@@ -57,13 +57,22 @@ export async function fetchDiagnosis(caseId: string, config?: ApiConfig): Promis
 
 export async function downloadReport(caseId: string, config?: ApiConfig) {
   const path = "/cases/" + encodeURIComponent(caseId) + (USE_STATIC_API ? "/report.md" : "/report");
+  return downloadMarkdown(path, caseId + ".md", config);
+}
+
+export function downloadRepairReport(caseId: string, revision: number, config?: ApiConfig) {
+  const path = "/pilot/cases/" + encodeURIComponent(caseId) + "/repairs/" + revision + "/report";
+  return downloadMarkdown(path, caseId + "-维修第" + revision + "版-诊断原文.md", config);
+}
+
+async function downloadMarkdown(path: string, filename: string, config?: ApiConfig) {
   const response = await request(path, "报告导出", config, "text/markdown");
   const blob = await response.blob();
   if (config?.signal?.aborted) return;
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = caseId + ".md";
+  link.download = filename;
   document.body.append(link);
   link.click();
   link.remove();

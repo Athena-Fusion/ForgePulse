@@ -94,7 +94,9 @@ describe("computeLineStatus", () => {
     };
     expect(computeLineStatus(d).coater.status).toBe("unknown");
     expect(computeLineStatus(d).dryer1.status).toBe("normal");
-    d.evidence.push({id:"S1", source:"sensor", field:"thickness_um", summary:"超限"});
+    d.evidence.push({id:"S0", source:"sensor", field:"dryer_zone_1_temp_c", summary:"限值内上升", limit_assessment:"within_limits"});
+    expect(computeLineStatus(d).dryer1.status).toBe("normal");
+    d.evidence.push({id:"S1", source:"sensor", field:"thickness_um", summary:"超限", limit_assessment:"exceeded"});
     expect(computeLineStatus(d).coater.status).toBe("warning");
   });
 });

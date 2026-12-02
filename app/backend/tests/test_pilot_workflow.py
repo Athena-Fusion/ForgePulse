@@ -324,3 +324,34 @@ def test_english_handover_requires_an_observation(incident, note, supports):
     assert raw.summary == note
     assert (raw.id in candidate.evidence_ids) == supports
     assert (candidate.score_breakdown.operator_note_match > 0) == supports
+
+
+@pytest.mark.parametrize(("note", "target_modes"), [
+    ("调整风机后张力波动", {"FM-002"}),
+    ("张力恢复后风机频率下降", {"FM-003"}),
+    ("风机频率低于正常范围", {"FM-003"}),
+    ("若风机报警，记录张力波动的时刻", set()),
+    ("风机正常。Dryer temperature fell below the limit.", {"FM-001"}),
+    ("张力偏高，fan frequency dropped.", {"FM-002", "FM-003"}),
+    ("Dryer zone one temperature drifted.", set()),
+    ("三区温度升高", set()),
+    ("第十二区温度偏高", set()),
+    ("一区和二区温度均偏高", {"FM-001"}),
+    ("Dryer zone 1 temperature drifted at 2 pm.", set()),
+    ("Dryer zone 12 temperature rose.", set()),
+    ("Temperature rose in dryer zones 1 and 2.", {"FM-001"}),
+    ("Fan frequency dropped, but web tension was stable.", {"FM-003"}),
+])
+def test_handover_names_the_equipment_with_the_finding(note, target_modes):
+    from forgepulse_api.services.case_loader import load_case_data
+    from forgepulse_api.services.diagnosis import DiagnosisAgent
+    case = "coating_line_airflow_002"
+    data = load_case_data(case)
+    data["manifest"]["operator_note"] = note
+    data["alarm_rows"].append(dict(data["alarm_rows"][0], alarm_code="TEN-204", status="active"))
+    diagnosis = DiagnosisAgent(case, data, reasoning="off").run()
+    candidates = [*diagnosis.root_cause_candidates, *diagnosis.downstream_effects]
+    assert {c.fault_mode_id for c in candidates if c.score_breakdown.operator_note_match} == target_modes
+    notes = {e.id for e in diagnosis.evidence if e.source == "交班记录"}
+    for c in candidates:
+        assert bool(notes.intersection(c.evidence_ids)) == (c.fault_mode_id in target_modes)
